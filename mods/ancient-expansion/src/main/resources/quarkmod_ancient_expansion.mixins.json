@@ -5,14 +5,8 @@
 	"mixins": [
 		"AbstractBlockWorldbreakerMixin",
 		"AnvilScreenHandlerAncientEnchantmentsMixin",
-		"ChunkRegionAncientMazeBedrockMixin",
 		"ItemStackAncientSwordEnchantingMixin",
-		"MobEntityGoalSelectorAccessor",
-		"PlayerEntityAncientPickaxeMixin",
-		"PhantomEntityAccessor",
-		"SpawnHelperAncientMazeMixin",
-		"StructureAncientMazeExclusionMixin",
-		"VillagerEntityAncientMazeTradeMixin"
+		"PlayerEntityAncientPickaxeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

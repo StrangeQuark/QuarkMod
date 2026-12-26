@@ -1,15 +1,10 @@
 package com.strangequark.ancientexpansion;
 
-import com.strangequark.ancientexpansion.enchantment.AncientEnchantmentLogic;
 import com.strangequark.ancientexpansion.block.ModBlocks;
+import com.strangequark.ancientexpansion.enchantment.AncientEnchantmentLogic;
 import com.strangequark.ancientexpansion.item.ModItems;
 import com.strangequark.ancientexpansion.loot.AncientExpansionLootTables;
 import com.strangequark.ancientexpansion.network.EchoProspectorPayload;
-import com.strangequark.ancientexpansion.past.AncientPastManager;
-import com.strangequark.ancientexpansion.trial.AncientCityTrialManager;
-import com.strangequark.ancientexpansion.village.AncientMazeVillagers;
-import com.strangequark.ancientexpansion.worldgen.ModStructurePieces;
-import com.strangequark.ancientexpansion.worldgen.ModStructureTypes;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.util.Identifier;
@@ -31,12 +26,7 @@ public final class AncientExpansionMod implements ModInitializer {
         ModBlocks.registerModBlocks();
         ModItems.registerModItems();
         AncientExpansionLootTables.register();
-        AncientMazeVillagers.register();
         AncientEnchantmentLogic.register();
-        ModStructurePieces.registerStructurePieces();
-        ModStructureTypes.registerStructureTypes();
-        AncientPastManager.register();
-        AncientCityTrialManager.register();
         LOGGER.info("QuarkMod Ancient Expansion init success");
     }
 }

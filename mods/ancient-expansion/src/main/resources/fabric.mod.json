@@ -3,7 +3,7 @@
 	"id": "quarkmod_ancient_expansion",
 	"version": "${version}",
 	"name": "QuarkMod: Ancient Expansion",
-	"description": "The QuarkMod ancient expansion feature module.",
+	"description": "Ancient tools from Wardens and custom enchantments in Ancient City chests.",
 	"authors": [
 		"StrangeQuark"
 	],
@@ -19,7 +19,7 @@
 			"com.strangequark.ancientexpansion.AncientExpansionMod"
 		],
 		"client": [
-			"com.strangequark.ancientexpansion.client.AncientMazeClient"
+			"com.strangequark.ancientexpansion.client.AncientExpansionClient"
 		]
 	},
 	"mixins": [

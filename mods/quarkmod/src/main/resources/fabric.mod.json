@@ -3,7 +3,7 @@
 	"id": "quarkmod",
 	"version": "${version}",
 	"name": "QuarkMod",
-	"description": "The complete QuarkMod bundle, including Grappling, Excavator, Loot Tweaks, Village Builder, the Dream Dimension, and Vampirism.",
+	"description": "The complete QuarkMod bundle, including Loot Expansion, Vampirism, the Dream Dimension, and Ancient Expansion.",
 	"authors": [
 		"StrangeQuark"
 	],
@@ -16,22 +16,16 @@
 	"environment": "*",
 	"jars": [
 		{
-			"file": "META-INF/jars/quarkmod-grappling-${version}.jar"
-		},
-		{
-			"file": "META-INF/jars/quarkmod-excavator-${version}.jar"
-		},
-		{
-			"file": "META-INF/jars/quarkmod-loot-tweaks-${version}.jar"
-		},
-		{
-			"file": "META-INF/jars/quarkmod-village-builder-${version}.jar"
+			"file": "META-INF/jars/quarkmod-loot-expansion-${version}.jar"
 		},
 		{
 			"file": "META-INF/jars/quarkmod-vampirism-${version}.jar"
-    },
-    {
+		},
+		{
 			"file": "META-INF/jars/quarkmod-dream-dimension-${version}.jar"
+		},
+		{
+			"file": "META-INF/jars/quarkmod-ancient-expansion-${version}.jar"
 		}
 	],
 	"depends": {
@@ -39,11 +33,9 @@
 		"minecraft": "~1.21.8",
 		"java": ">=21",
 		"fabric-api": "*",
-		"quarkmod_grappling": "*",
-		"quarkmod_excavator": "*",
-		"quarkmod_loot_tweaks": "*",
-		"quarkmod_village_builder": "*",
+		"quarkmod_loot_expansion": "*",
 		"quarkmod_vampirism": "*",
-		"quarkmod_dream_dimension": "*"
+		"quarkmod_dream_dimension": "*",
+		"quarkmod_ancient_expansion": "*"
 	}
 }

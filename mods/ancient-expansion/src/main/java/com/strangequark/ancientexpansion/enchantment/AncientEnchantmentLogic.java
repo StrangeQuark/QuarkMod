@@ -222,13 +222,6 @@ public final class AncientEnchantmentLogic {
         return isAncientPickaxeOnlyEnchantment(enchantment) || isAncientSwordOnlyEnchantment(enchantment);
     }
 
-    public static ItemStack enchantedBook(ServerWorld world, RegistryKey<Enchantment> enchantment) {
-        RegistryEntry.Reference<Enchantment> entry = world.getRegistryManager().getEntryOrThrow(enchantment);
-        ItemStack stack = new ItemStack(net.minecraft.item.Items.ENCHANTED_BOOK);
-        stack.addEnchantment(entry, 1);
-        return stack;
-    }
-
     public static boolean releaseWarboundPulse(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
         if (!ModItems.isAncientSword(stack) || !hasEnchantment(stack, ModEnchantments.WARBOUND)) {
             return false;
@@ -400,10 +393,6 @@ public final class AncientEnchantmentLogic {
 
     private static int echoOffsetDistanceSquared(BlockPos offset) {
         return offset.getX() * offset.getX() + offset.getY() * offset.getY() + offset.getZ() * offset.getZ();
-    }
-
-    public static boolean isRelicTradeItem(ItemStack stack) {
-        return stack.isOf(ModItems.ANCIENT_RELIC);
     }
 
     private static void afterEntityDeath(LivingEntity entity, DamageSource source) {
