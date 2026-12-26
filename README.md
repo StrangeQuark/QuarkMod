@@ -7,14 +7,10 @@ The main download is still `quarkmod`, which bundles all feature modules into on
 ## Modules
 
 - `mods/quarkmod`: the all-in-one QuarkMod bundle jar.
-- `mods/grappling`: grappling hooks and the grappling crossbow.
-- `mods/excavator`: the Excavator pickaxe and shovel enchantment.
-- `mods/loot-tweaks`: spawner drops and spawn-egg chest loot.
-- `mods/village-builder`: blueprint planning and city villager workstations.
+- `mods/loot-expansion`: grappling hooks and crossbow, the Excavator pickaxe and shovel enchantment, and spawn-egg chest loot.
+- `mods/ancient-expansion`: ancient tools from Wardens and six enchantments in Ancient City chests.
 
-See [`mods/village-builder/README.md`](mods/village-builder/README.md) for blueprint-file setup and planner controls.
-
-The feature modules use their own Fabric mod IDs, such as `quarkmod_grappling` and `quarkmod_excavator`, but game registry IDs stay under the `quarkmod` namespace for compatibility. For example, the Excavator enchantment is still `quarkmod:excavator`.
+The feature modules have their own Fabric mod IDs, such as `quarkmod_loot_expansion`. Game registry IDs use the `quarkmod` namespace, including `quarkmod:excavator` and `quarkmod:grappling_crossbow`.
 
 ## Development
 
@@ -27,10 +23,7 @@ Build every artifact:
 Build one feature module:
 
 ```sh
-./gradlew :grappling:build
-./gradlew :excavator:build
-./gradlew :loot-tweaks:build
-./gradlew :village-builder:build
+./gradlew :loot-expansion:build
 ```
 
 Build the all-in-one bundle:
@@ -50,10 +43,7 @@ Run the all-in-one QuarkMod client from source:
 Run one feature module by itself:
 
 ```sh
-./gradlew runGrapplingClient
-./gradlew runExcavatorClient
-./gradlew runLootTweaksClient
-./gradlew runVillageBuilderClient
+./gradlew runLootExpansionClient
 ```
 
 ## License

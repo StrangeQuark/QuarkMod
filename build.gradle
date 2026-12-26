@@ -3,10 +3,7 @@ plugins {
 }
 
 def archivesByProject = [
-		'grappling'      : 'quarkmod-grappling',
-		'excavator'     : 'quarkmod-excavator',
-		'loot-tweaks'   : 'quarkmod-loot-tweaks',
-		'village-builder': 'quarkmod-village-builder',
+		'loot-expansion': 'quarkmod-loot-expansion',
 		'vampirism'     : 'quarkmod-vampirism',
 		'dream-dimension'  : 'quarkmod-dream-dimension',
 		'ancient-expansion': 'quarkmod-ancient-expansion',
@@ -14,10 +11,7 @@ def archivesByProject = [
 ]
 
 def featureProjects = [
-		project(':grappling'),
-		project(':excavator'),
-		project(':loot-tweaks'),
-		project(':village-builder'),
+		project(':loot-expansion'),
 		project(':vampirism'),
 		project(':dream-dimension'),
 		project(':ancient-expansion')
@@ -40,7 +34,12 @@ configure(loomProjects) {
 	}
 
 	fabricApi {
-		configureDataGeneration()
+		configureDataGeneration {
+			if (project.name == 'loot-expansion') {
+				outputDirectory.set(layout.buildDirectory.file('generated/datagen'))
+				addToResources.set(false)
+			}
+		}
 	}
 
 	dependencies {
@@ -96,17 +95,8 @@ project(':quarkmod') {
 			quarkmod {
 				sourceSet sourceSets.main
 			}
-			quarkmod_grappling {
-				sourceSet 'main', project(':grappling')
-			}
-			quarkmod_excavator {
-				sourceSet 'main', project(':excavator')
-			}
-			quarkmod_loot_tweaks {
-				sourceSet 'main', project(':loot-tweaks')
-			}
-			quarkmod_village_builder {
-				sourceSet 'main', project(':village-builder')
+			quarkmod_loot_expansion {
+				sourceSet 'main', project(':loot-expansion')
 			}
 			quarkmod_vampirism {
 				sourceSet 'main', project(':vampirism')

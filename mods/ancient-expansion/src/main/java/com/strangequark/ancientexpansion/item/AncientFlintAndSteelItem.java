@@ -1,7 +1,6 @@
 package com.strangequark.ancientexpansion.item;
 
 import com.strangequark.ancientexpansion.block.ModBlocks;
-import com.strangequark.ancientexpansion.trial.AncientCityTrialPortal;
 import net.minecraft.advancement.criterion.Criteria;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -15,11 +14,9 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.property.Properties;
-import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -36,11 +33,6 @@ public class AncientFlintAndSteelItem extends Item {
         World world = context.getWorld();
         BlockPos pos = context.getBlockPos();
         BlockState state = world.getBlockState(pos);
-
-        ActionResult trialActivation = tryActivateTrialPortal(context, player, world, pos);
-        if (trialActivation != null) {
-            return trialActivation;
-        }
 
         if (CampfireBlock.canBeLit(state) || CandleBlock.canBeLit(state) || CandleCakeBlock.canBeLit(state)) {
             playUseSound(world, player, pos);
@@ -66,32 +58,6 @@ public class AncientFlintAndSteelItem extends Item {
         }
         damageStack(context, player);
         return ActionResult.SUCCESS;
-    }
-
-    private static ActionResult tryActivateTrialPortal(ItemUsageContext context, PlayerEntity player, World world, BlockPos pos) {
-        if (!(world instanceof ServerWorld serverWorld)) {
-            return null;
-        }
-
-        AncientCityTrialPortal.ActivationResult result = AncientCityTrialPortal.activateFrameAt(serverWorld, pos);
-        if (result == AncientCityTrialPortal.ActivationResult.NO_FRAME) {
-            return null;
-        }
-
-        if (result == AncientCityTrialPortal.ActivationResult.ACTIVATED) {
-            damageStack(context, player);
-            if (player != null) {
-                player.sendMessage(Text.translatable("message.quarkmod.ancient_trial_portal_activated"), true);
-            }
-            serverWorld.playSound(null, pos, SoundEvents.BLOCK_SCULK_SHRIEKER_SHRIEK, SoundCategory.BLOCKS, 0.75F, 0.65F);
-            serverWorld.playSound(null, pos, SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, SoundCategory.BLOCKS, 0.5F, 0.7F);
-            return ActionResult.SUCCESS_SERVER;
-        }
-
-        if (player != null) {
-            player.sendMessage(Text.translatable("message.quarkmod.ancient_trial_portal_already_active"), true);
-        }
-        return ActionResult.SUCCESS_SERVER;
     }
 
     private static void playUseSound(World world, PlayerEntity player, BlockPos pos) {

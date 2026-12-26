@@ -30,9 +30,6 @@ public final class ModItems {
             ItemTags.IRON_TOOL_MATERIALS
     );
 
-    public static final Item ANCIENT_RELIC = register("ancient_relic", Item::new,
-            new Item.Settings().maxCount(1).rarity(Rarity.RARE));
-
     public static final Item ANCIENT_FLINT_AND_STEEL = register("ancient_flint_and_steel", AncientFlintAndSteelItem::new,
             new Item.Settings().maxDamage(64).rarity(Rarity.RARE));
 
@@ -54,9 +51,6 @@ public final class ModItems {
     }
 
     public static void registerModItems() {
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> {
-            entries.add(ANCIENT_RELIC);
-        });
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> {
             entries.add(ANCIENT_FLINT_AND_STEEL);
             entries.add(ANCIENT_PICKAXE);
