@@ -1,66 +1,66 @@
 package com.strangequark.ancientexpansion.item;
 
 import com.strangequark.ancientexpansion.enchantment.AncientEnchantmentLogic;
-import net.minecraft.component.type.TooltipDisplayComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.Level;
 
 public final class AncientSwordItem extends Item {
-    public AncientSwordItem(Settings settings) {
+    public AncientSwordItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity user, Hand hand) {
-        ItemStack stack = user.getStackInHand(hand);
-        if (world instanceof ServerWorld serverWorld && user instanceof ServerPlayerEntity serverPlayer) {
+    public InteractionResult use(Level world, Player user, InteractionHand hand) {
+        ItemStack stack = user.getItemInHand(hand);
+        if (world instanceof ServerLevel serverWorld && user instanceof ServerPlayer serverPlayer) {
             if (AncientEnchantmentLogic.releaseWarboundPulse(serverWorld, serverPlayer, stack)) {
-                return ActionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
         }
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, ServerWorld world, Entity entity, @Nullable EquipmentSlot slot) {
+    public void inventoryTick(ItemStack stack, ServerLevel world, Entity entity, @Nullable EquipmentSlot slot) {
         AncientEnchantmentLogic.syncWarboundAttributes(stack);
     }
 
     @Override
-    public boolean isItemBarVisible(ItemStack stack) {
+    public boolean isBarVisible(ItemStack stack) {
         return AncientEnchantmentLogic.isWarboundBarVisible(stack);
     }
 
     @Override
-    public int getItemBarStep(ItemStack stack) {
+    public int getBarWidth(ItemStack stack) {
         return AncientEnchantmentLogic.warboundItemBarStep(stack);
     }
 
     @Override
-    public int getItemBarColor(ItemStack stack) {
+    public int getBarColor(ItemStack stack) {
         return AncientEnchantmentLogic.warboundItemBarColor(stack);
     }
 
     @Override
-    public void appendTooltip(
+    public void appendHoverText(
             ItemStack stack,
             TooltipContext context,
-            TooltipDisplayComponent displayComponent,
-            Consumer<Text> textConsumer,
-            TooltipType type
+            TooltipDisplay displayComponent,
+            Consumer<Component> textConsumer,
+            TooltipFlag type
     ) {
         AncientEnchantmentLogic.appendWarboundTooltip(stack, textConsumer);
     }

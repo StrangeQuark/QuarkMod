@@ -5,20 +5,19 @@ import com.strangequark.dreamdimension.block.ModBlocks;
 import com.strangequark.dreamdimension.world.DreamDimensionEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.object.builder.v1.world.poi.PointOfInterestHelper;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.village.VillagerProfession;
-import net.minecraft.world.World;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.world.poi.PointOfInterestType;
-
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -27,13 +26,13 @@ import java.util.Optional;
 import java.util.Set;
 
 public final class DreamVillageWorkstations {
-    public static final RegistryKey<PointOfInterestType> SOMNARIUM_POI = poiKey("somnarium");
-    public static final RegistryKey<PointOfInterestType> LUCID_CHARTING_TABLE_POI = poiKey("lucid_charting_table");
-    public static final RegistryKey<PointOfInterestType> ECHO_LECTERN_POI = poiKey("echo_lectern");
-    public static final RegistryKey<PointOfInterestType> STARGAZER_TABLE_POI = poiKey("stargazer_table");
-    public static final RegistryKey<PointOfInterestType> MEMORY_LOOM_POI = poiKey("memory_loom");
-    public static final RegistryKey<PointOfInterestType> WAKING_ANVIL_POI = poiKey("waking_anvil");
-    public static final RegistryKey<PointOfInterestType> DRIFT_COMPOSTER_POI = poiKey("drift_composter");
+    public static final ResourceKey<PoiType> SOMNARIUM_POI = poiKey("somnarium");
+    public static final ResourceKey<PoiType> LUCID_CHARTING_TABLE_POI = poiKey("lucid_charting_table");
+    public static final ResourceKey<PoiType> ECHO_LECTERN_POI = poiKey("echo_lectern");
+    public static final ResourceKey<PoiType> STARGAZER_TABLE_POI = poiKey("stargazer_table");
+    public static final ResourceKey<PoiType> MEMORY_LOOM_POI = poiKey("memory_loom");
+    public static final ResourceKey<PoiType> WAKING_ANVIL_POI = poiKey("waking_anvil");
+    public static final ResourceKey<PoiType> DRIFT_COMPOSTER_POI = poiKey("drift_composter");
 
     private static final int CHUNK_REPLACEMENTS_PER_TICK = 4;
     private static final Set<Long> PENDING_REPLACEMENT_CHUNKS = new HashSet<>();
@@ -44,11 +43,11 @@ public final class DreamVillageWorkstations {
     public static void register() {
         registerPois();
         ServerChunkEvents.CHUNK_GENERATE.register(DreamVillageWorkstations::queueWorkstationReplacement);
-        ServerChunkEvents.CHUNK_LOAD.register(DreamVillageWorkstations::queueWorkstationReplacement);
-        ServerTickEvents.END_WORLD_TICK.register(DreamVillageWorkstations::replaceQueuedWorkstations);
+        ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) -> queueWorkstationReplacement(world, chunk));
+        ServerTickEvents.END_LEVEL_TICK.register(DreamVillageWorkstations::replaceQueuedWorkstations);
     }
 
-    public static Optional<RegistryKey<VillagerProfession>> professionFor(Block block) {
+    public static Optional<ResourceKey<VillagerProfession>> professionFor(Block block) {
         if (block == ModBlocks.SOMNARIUM) {
             return Optional.of(DreamVillagers.SOMNOLOGIST);
         }
@@ -74,24 +73,24 @@ public final class DreamVillageWorkstations {
     }
 
     private static void registerPois() {
-        PointOfInterestHelper.register(SOMNARIUM_POI.getValue(), 1, 1, ModBlocks.SOMNARIUM);
-        PointOfInterestHelper.register(LUCID_CHARTING_TABLE_POI.getValue(), 1, 1, ModBlocks.LUCID_CHARTING_TABLE);
-        PointOfInterestHelper.register(ECHO_LECTERN_POI.getValue(), 1, 1, ModBlocks.ECHO_LECTERN);
-        PointOfInterestHelper.register(STARGAZER_TABLE_POI.getValue(), 1, 1, ModBlocks.STARGAZER_TABLE);
-        PointOfInterestHelper.register(MEMORY_LOOM_POI.getValue(), 1, 1, ModBlocks.MEMORY_LOOM);
-        PointOfInterestHelper.register(WAKING_ANVIL_POI.getValue(), 1, 1, ModBlocks.WAKING_ANVIL);
-        PointOfInterestHelper.register(DRIFT_COMPOSTER_POI.getValue(), 1, 1, ModBlocks.DRIFT_COMPOSTER);
+        PoiTypes.register(SOMNARIUM_POI, java.util.Set.copyOf(ModBlocks.SOMNARIUM.getStateDefinition().getPossibleStates()), 1, 1);
+        PoiTypes.register(LUCID_CHARTING_TABLE_POI, java.util.Set.copyOf(ModBlocks.LUCID_CHARTING_TABLE.getStateDefinition().getPossibleStates()), 1, 1);
+        PoiTypes.register(ECHO_LECTERN_POI, java.util.Set.copyOf(ModBlocks.ECHO_LECTERN.getStateDefinition().getPossibleStates()), 1, 1);
+        PoiTypes.register(STARGAZER_TABLE_POI, java.util.Set.copyOf(ModBlocks.STARGAZER_TABLE.getStateDefinition().getPossibleStates()), 1, 1);
+        PoiTypes.register(MEMORY_LOOM_POI, java.util.Set.copyOf(ModBlocks.MEMORY_LOOM.getStateDefinition().getPossibleStates()), 1, 1);
+        PoiTypes.register(WAKING_ANVIL_POI, java.util.Set.copyOf(ModBlocks.WAKING_ANVIL.getStateDefinition().getPossibleStates()), 1, 1);
+        PoiTypes.register(DRIFT_COMPOSTER_POI, java.util.Set.copyOf(ModBlocks.DRIFT_COMPOSTER.getStateDefinition().getPossibleStates()), 1, 1);
     }
 
-    private static void queueWorkstationReplacement(ServerWorld world, WorldChunk chunk) {
+    private static void queueWorkstationReplacement(ServerLevel world, LevelChunk chunk) {
         if (!isDreamWorld(world)) {
             return;
         }
 
-        PENDING_REPLACEMENT_CHUNKS.add(chunk.getPos().toLong());
+        PENDING_REPLACEMENT_CHUNKS.add(chunk.getPos().pack());
     }
 
-    private static void replaceQueuedWorkstations(ServerWorld world) {
+    private static void replaceQueuedWorkstations(ServerLevel world) {
         if (!isDreamWorld(world) || PENDING_REPLACEMENT_CHUNKS.isEmpty()) {
             return;
         }
@@ -102,7 +101,7 @@ public final class DreamVillageWorkstations {
             long chunkPos = chunks.next();
             chunks.remove();
 
-            WorldChunk chunk = world.getChunkManager().getWorldChunk(ChunkPos.getPackedX(chunkPos), ChunkPos.getPackedZ(chunkPos));
+            LevelChunk chunk = world.getChunkSource().getChunkNow(ChunkPos.getX(chunkPos), ChunkPos.getZ(chunkPos));
             if (chunk != null) {
                 replaceVanillaWorkstations(world, chunk);
                 processed++;
@@ -110,53 +109,53 @@ public final class DreamVillageWorkstations {
         }
     }
 
-    private static void replaceVanillaWorkstations(ServerWorld world, WorldChunk chunk) {
+    private static void replaceVanillaWorkstations(ServerLevel world, LevelChunk chunk) {
         List<Replacement> replacements = new ArrayList<>();
-        chunk.forEachBlockMatchingPredicate(
+        chunk.findBlocks(
                 state -> replacementFor(state).isPresent(),
-                (pos, state) -> replacementFor(state).ifPresent(replacement -> replacements.add(new Replacement(pos.toImmutable(), replacement)))
+                (pos, state) -> replacementFor(state).ifPresent(replacement -> replacements.add(new Replacement(pos.immutable(), replacement)))
         );
 
         for (Replacement replacement : replacements) {
-            world.setBlockState(replacement.pos(), replacement.state(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+            world.setBlock(replacement.pos(), replacement.state(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
     }
 
     private static Optional<BlockState> replacementFor(BlockState state) {
         Block block = state.getBlock();
         if (block == Blocks.BREWING_STAND || block == Blocks.CAULDRON) {
-            return Optional.of(ModBlocks.SOMNARIUM.getDefaultState());
+            return Optional.of(ModBlocks.SOMNARIUM.defaultBlockState());
         }
         if (block == Blocks.CARTOGRAPHY_TABLE) {
-            return Optional.of(ModBlocks.LUCID_CHARTING_TABLE.getDefaultState());
+            return Optional.of(ModBlocks.LUCID_CHARTING_TABLE.defaultBlockState());
         }
         if (block == Blocks.LECTERN) {
-            return Optional.of(ModBlocks.ECHO_LECTERN.getDefaultState());
+            return Optional.of(ModBlocks.ECHO_LECTERN.defaultBlockState());
         }
         if (block == Blocks.FLETCHING_TABLE) {
-            return Optional.of(ModBlocks.STARGAZER_TABLE.getDefaultState());
+            return Optional.of(ModBlocks.STARGAZER_TABLE.defaultBlockState());
         }
         if (block == Blocks.LOOM) {
-            return Optional.of(ModBlocks.MEMORY_LOOM.getDefaultState());
+            return Optional.of(ModBlocks.MEMORY_LOOM.defaultBlockState());
         }
         if (block == Blocks.GRINDSTONE
                 || block == Blocks.SMITHING_TABLE
                 || block == Blocks.BLAST_FURNACE
                 || block == Blocks.STONECUTTER) {
-            return Optional.of(ModBlocks.WAKING_ANVIL.getDefaultState());
+            return Optional.of(ModBlocks.WAKING_ANVIL.defaultBlockState());
         }
         if (block == Blocks.COMPOSTER || block == Blocks.BARREL || block == Blocks.SMOKER) {
-            return Optional.of(ModBlocks.DRIFT_COMPOSTER.getDefaultState());
+            return Optional.of(ModBlocks.DRIFT_COMPOSTER.defaultBlockState());
         }
         return Optional.empty();
     }
 
-    private static boolean isDreamWorld(World world) {
-        return world.getRegistryKey().equals(DreamDimensionEvents.DREAM_WORLD);
+    private static boolean isDreamWorld(Level world) {
+        return world.dimension().equals(DreamDimensionEvents.DREAM_WORLD);
     }
 
-    private static RegistryKey<PointOfInterestType> poiKey(String path) {
-        return RegistryKey.of(RegistryKeys.POINT_OF_INTEREST_TYPE, DreamDimensionMod.id(path));
+    private static ResourceKey<PoiType> poiKey(String path) {
+        return ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, DreamDimensionMod.id(path));
     }
 
     private record Replacement(BlockPos pos, BlockState state) {

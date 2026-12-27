@@ -1,15 +1,15 @@
 package com.strangequark.dreamdimension.item;
 
-import net.minecraft.item.BowItem;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
 
 public class EtherealBowItem extends BowItem {
-    public EtherealBowItem(Settings settings) {
+    public EtherealBowItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack) {
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
 }

@@ -1,28 +1,29 @@
 package com.strangequark.dreamdimension.mixin.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.strangequark.dreamdimension.DreamDimensionMod;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.SkyRendering;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import net.minecraft.world.level.MoonPhase;
+import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(SkyRendering.class)
+@Mixin(SkyRenderer.class)
 public class SkyRenderingMixin {
     @Unique
-    private static final RegistryKey<World> DREAM_WORLD = RegistryKey.of(RegistryKeys.WORLD, DreamDimensionMod.id("dream"));
+    private static final ResourceKey<Level> DREAM_WORLD = ResourceKey.create(Registries.DIMENSION, DreamDimensionMod.id("dream"));
     @Unique
     private static final float DREAM_MOON_SCALE = 2.0F;
 
     @Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)
-    private void hideDreamSun(float alpha, VertexConsumerProvider vertexConsumers, MatrixStack matrices, CallbackInfo ci) {
+    private void hideDreamSun(RenderPass pass, float alpha, PoseStack matrices, CallbackInfo ci) {
         if (isDreamWorld()) {
             ci.cancel();
         }
@@ -30,34 +31,34 @@ public class SkyRenderingMixin {
 
     @Inject(method = "renderMoon", at = @At("HEAD"))
     private void scaleDreamMoon(
-            int phase,
+            RenderPass pass,
+            MoonPhase phase,
             float alpha,
-            VertexConsumerProvider vertexConsumers,
-            MatrixStack matrices,
+            PoseStack matrices,
             CallbackInfo ci
     ) {
         if (isDreamWorld()) {
-            matrices.push();
+            matrices.pushPose();
             matrices.scale(DREAM_MOON_SCALE, 1.0F, DREAM_MOON_SCALE);
         }
     }
 
     @Inject(method = "renderMoon", at = @At("RETURN"))
     private void restoreDreamMoonScale(
-            int phase,
+            RenderPass pass,
+            MoonPhase phase,
             float alpha,
-            VertexConsumerProvider vertexConsumers,
-            MatrixStack matrices,
+            PoseStack matrices,
             CallbackInfo ci
     ) {
         if (isDreamWorld()) {
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
     @Unique
     private static boolean isDreamWorld() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        return client.world != null && client.world.getRegistryKey().equals(DREAM_WORLD);
+        Minecraft client = Minecraft.getInstance();
+        return client.level != null && client.level.dimension().equals(DREAM_WORLD);
     }
 }

@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 18
+  },
+  "gives": {
+    "id": "minecraft:recovery_compass"
+  },
+  "max_uses": 8,
+  "xp": 12,
+  "reputation_discount": 0.05
+}

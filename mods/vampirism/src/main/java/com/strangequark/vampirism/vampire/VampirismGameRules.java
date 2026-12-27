@@ -1,15 +1,24 @@
 package com.strangequark.vampirism.vampire;
 
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.world.GameRules;
+import com.mojang.serialization.Codec;
+import com.strangequark.vampirism.VampirismMod;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.level.gamerules.GameRuleType;
+import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
 
 public final class VampirismGameRules {
-    public static final GameRules.Key<GameRules.BooleanRule> START_AS_VAMPIRE = GameRuleRegistry.register(
-            "quarkmodStartAsVampire",
-            GameRules.Category.PLAYER,
-            GameRuleFactory.createBooleanRule(false)
+    public static final GameRule<Boolean> START_AS_VAMPIRE = Registry.register(
+            BuiltInRegistries.GAME_RULE,
+            VampirismMod.id("start_as_vampire"),
+            new GameRule<>(GameRuleCategory.PLAYER, GameRuleType.BOOL, BooleanArgument.INSTANCE,
+                    GameRuleTypeVisitor::visitBoolean, Codec.BOOL, enabled -> enabled ? 1 : 0,
+                    false, FeatureFlagSet.of())
     );
 
     private VampirismGameRules() {
@@ -18,7 +27,7 @@ public final class VampirismGameRules {
     public static void register() {
     }
 
-    public static boolean startAsVampire(ServerWorld world) {
-        return world.getGameRules().getBoolean(START_AS_VAMPIRE);
+    public static boolean startAsVampire(ServerLevel world) {
+        return world.getGameRules().get(START_AS_VAMPIRE);
     }
 }

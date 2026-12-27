@@ -1,0 +1,9 @@
+{
+  "amount": 2,
+  "random_sequence": "quarkmod:trade_set/somnologist/level_2",
+  "trades": [
+    "quarkmod:somnologist/level_2/1",
+    "quarkmod:somnologist/level_2/2",
+    "quarkmod:somnologist/level_2/3"
+  ]
+}

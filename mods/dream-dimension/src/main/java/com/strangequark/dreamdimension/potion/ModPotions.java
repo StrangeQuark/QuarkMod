@@ -2,24 +2,20 @@ package com.strangequark.dreamdimension.potion;
 
 import com.strangequark.dreamdimension.DreamDimensionMod;
 import com.strangequark.dreamdimension.effect.ModStatusEffects;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
-import net.fabricmc.fabric.api.registry.FabricBrewingRecipeRegistryBuilder;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.item.Items;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.Potions;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,76 +23,56 @@ public final class ModPotions {
     public static final int STRANGE_POTION_COLOR = 0x210033;
     public static final int RESTLESS_POTION_COLOR = 0x7442A8;
 
-    public static final RegistryEntry<Potion> STRANGE_POTION = register(
+    public static final Holder<Potion> STRANGE_POTION = register(
             "strange_potion",
             "quarkmod.strange_potion"
     );
-    public static final RegistryEntry<Potion> RESTLESS_POTION = register(
+    public static final Holder<Potion> RESTLESS_POTION = register(
             "restless_potion",
             "quarkmod.restless_potion"
     );
-    public static final RegistryEntry<Potion> DREAM_POTION = register(
+    public static final Holder<Potion> DREAM_POTION = register(
             "dream_potion",
             "quarkmod.dream_potion",
-            new StatusEffectInstance(ModStatusEffects.DREAM_READINESS, 20 * 60, 0, false, true, true)
+            new MobEffectInstance(ModStatusEffects.DREAM_READINESS, 20 * 60, 0, false, true, true)
     );
 
     private ModPotions() {
     }
 
     public static void registerPotions() {
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.FOOD_AND_DRINK).register(entries ->
-                entries.add(createStack(Items.POTION, DREAM_POTION))
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(entries ->
+                entries.accept(createStack(Items.POTION, DREAM_POTION))
         );
-        ItemGroupEvents.MODIFY_ENTRIES_ALL.register((group, entries) -> {
+        CreativeModeTabEvents.MODIFY_OUTPUT_ALL.register((group, entries) -> {
             normalizeDreamPotionCreativeEntries(entries.getDisplayStacks());
             normalizeDreamPotionCreativeEntries(entries.getSearchTabStacks());
         });
     }
 
-    public static void registerBrewingRecipes() {
-        FabricBrewingRecipeRegistryBuilder.BUILD.register(builder -> {
-            builder.registerPotionRecipe(
-                    Potions.AWKWARD,
-                    Ingredient.ofItems(Items.CHORUS_FRUIT),
-                    STRANGE_POTION
-            );
-            builder.registerPotionRecipe(
-                    STRANGE_POTION,
-                    Ingredient.ofItems(Items.GHAST_TEAR),
-                    RESTLESS_POTION
-            );
-            builder.registerPotionRecipe(
-                    RESTLESS_POTION,
-                    Ingredient.ofItems(Items.PHANTOM_MEMBRANE),
-                    DREAM_POTION
-            );
-        });
-    }
-
     public static boolean isDreamPotionFamily(ItemStack stack) {
-        PotionContentsComponent potionContents = stack.get(DataComponentTypes.POTION_CONTENTS);
+        PotionContents potionContents = stack.get(DataComponents.POTION_CONTENTS);
         return potionContents != null
-                && (potionContents.matches(STRANGE_POTION)
-                || potionContents.matches(RESTLESS_POTION)
-                || potionContents.matches(DREAM_POTION));
+                && (potionContents.is(STRANGE_POTION)
+                || potionContents.is(RESTLESS_POTION)
+                || potionContents.is(DREAM_POTION));
     }
 
     public static boolean isUnsupportedDreamPotionVariant(ItemStack stack) {
         return isDreamPotionFamily(stack)
-                && (stack.isOf(Items.SPLASH_POTION)
-                || stack.isOf(Items.LINGERING_POTION)
-                || stack.isOf(Items.TIPPED_ARROW));
+                && (stack.is(Items.SPLASH_POTION)
+                || stack.is(Items.LINGERING_POTION)
+                || stack.is(Items.TIPPED_ARROW));
     }
 
-    public static ItemStack createStack(Item item, RegistryEntry<Potion> potion) {
-        ItemStack stack = PotionContentsComponent.createStack(item, potion);
+    public static ItemStack createStack(Item item, Holder<Potion> potion) {
+        ItemStack stack = PotionContents.createItemStack(item, potion);
         applyDreamPotionColor(stack);
         return stack;
     }
 
     public static void applyDreamPotionColor(ItemStack stack) {
-        PotionContentsComponent potionContents = stack.get(DataComponentTypes.POTION_CONTENTS);
+        PotionContents potionContents = stack.get(DataComponents.POTION_CONTENTS);
         if (potionContents == null) {
             return;
         }
@@ -106,7 +82,7 @@ public final class ModPotions {
             return;
         }
 
-        stack.set(DataComponentTypes.POTION_CONTENTS, new PotionContentsComponent(
+        stack.set(DataComponents.POTION_CONTENTS, new PotionContents(
                 potionContents.potion(),
                 color,
                 potionContents.customEffects(),
@@ -114,11 +90,11 @@ public final class ModPotions {
         ));
     }
 
-    private static Optional<Integer> colorFor(PotionContentsComponent potionContents) {
-        if (potionContents.matches(STRANGE_POTION)) {
+    private static Optional<Integer> colorFor(PotionContents potionContents) {
+        if (potionContents.is(STRANGE_POTION)) {
             return Optional.of(STRANGE_POTION_COLOR);
         }
-        if (potionContents.matches(RESTLESS_POTION)) {
+        if (potionContents.is(RESTLESS_POTION)) {
             return Optional.of(RESTLESS_POTION_COLOR);
         }
         return Optional.empty();
@@ -131,14 +107,14 @@ public final class ModPotions {
         }
     }
 
-    private static RegistryEntry<Potion> register(
+    private static Holder<Potion> register(
             String path,
             String baseName,
-            StatusEffectInstance... effects
+            MobEffectInstance... effects
     ) {
-        return Registry.registerReference(
-                Registries.POTION,
-                RegistryKey.of(RegistryKeys.POTION, DreamDimensionMod.id(path)),
+        return Registry.registerForHolder(
+                BuiltInRegistries.POTION,
+                ResourceKey.create(Registries.POTION, DreamDimensionMod.id(path)),
                 new Potion(baseName, effects)
         );
     }

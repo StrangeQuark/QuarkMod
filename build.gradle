@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
 
 def archivesByProject = [
@@ -20,7 +20,7 @@ def featureProjects = [
 def loomProjects = featureProjects + project(':quarkmod')
 
 configure(loomProjects) {
-	apply plugin: 'fabric-loom'
+	apply plugin: 'net.fabricmc.fabric-loom'
 	apply plugin: 'maven-publish'
 
 	version = rootProject.mod_version
@@ -44,9 +44,8 @@ configure(loomProjects) {
 
 	dependencies {
 		minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
-		mappings "net.fabricmc:yarn:${rootProject.yarn_mappings}:v2"
-		modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
-		modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+		implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
 	}
 
 	processResources {
@@ -58,14 +57,14 @@ configure(loomProjects) {
 	}
 
 	tasks.withType(JavaCompile).configureEach {
-		it.options.release = 21
+		it.options.release = 25
 	}
 
 	java {
 		withSourcesJar()
 
-		sourceCompatibility = JavaVersion.VERSION_21
-		targetCompatibility = JavaVersion.VERSION_21
+		sourceCompatibility = JavaVersion.VERSION_25
+		targetCompatibility = JavaVersion.VERSION_25
 	}
 
 	jar {
@@ -112,10 +111,10 @@ project(':quarkmod') {
 
 	jar {
 		inputs.property "archivesName", project.base.archivesName
-		dependsOn featureProjects.collect { it.tasks.named('remapJar') }
+		dependsOn featureProjects.collect { it.tasks.named('jar') }
 
 		featureProjects.each { featureProject ->
-			from(featureProject.tasks.named('remapJar').flatMap { it.archiveFile }) {
+			from(featureProject.tasks.named('jar').flatMap { it.archiveFile }) {
 				into 'META-INF/jars'
 			}
 		}

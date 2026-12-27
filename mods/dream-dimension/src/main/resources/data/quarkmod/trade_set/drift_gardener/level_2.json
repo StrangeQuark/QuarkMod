@@ -1,0 +1,9 @@
+{
+  "amount": 2,
+  "random_sequence": "quarkmod:trade_set/drift_gardener/level_2",
+  "trades": [
+    "quarkmod:drift_gardener/level_2/1",
+    "quarkmod:drift_gardener/level_2/2",
+    "quarkmod:drift_gardener/level_2/3"
+  ]
+}

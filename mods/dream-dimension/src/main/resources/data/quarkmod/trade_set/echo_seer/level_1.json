@@ -1,0 +1,9 @@
+{
+  "amount": 2,
+  "random_sequence": "quarkmod:trade_set/echo_seer/level_1",
+  "trades": [
+    "quarkmod:echo_seer/level_1/1",
+    "quarkmod:echo_seer/level_1/2",
+    "quarkmod:echo_seer/level_1/3"
+  ]
+}

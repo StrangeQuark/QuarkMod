@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 3
+  },
+  "gives": {
+    "id": "minecraft:bone_meal",
+    "count": 8
+  },
+  "max_uses": 32,
+  "xp": 4,
+  "reputation_discount": 0.05
+}

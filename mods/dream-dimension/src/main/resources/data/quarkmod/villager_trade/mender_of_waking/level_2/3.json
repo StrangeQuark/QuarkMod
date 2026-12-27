@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 7
+  },
+  "gives": {
+    "id": "minecraft:smithing_table"
+  },
+  "max_uses": 16,
+  "xp": 6,
+  "reputation_discount": 0.05
+}

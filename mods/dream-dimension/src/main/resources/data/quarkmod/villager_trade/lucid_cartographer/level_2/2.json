@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 10
+  },
+  "gives": {
+    "id": "minecraft:spyglass"
+  },
+  "max_uses": 16,
+  "xp": 8,
+  "reputation_discount": 0.05
+}

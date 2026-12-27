@@ -1,0 +1,9 @@
+{
+  "amount": 2,
+  "random_sequence": "quarkmod:trade_set/lucid_cartographer/level_2",
+  "trades": [
+    "quarkmod:lucid_cartographer/level_2/1",
+    "quarkmod:lucid_cartographer/level_2/2",
+    "quarkmod:lucid_cartographer/level_2/3"
+  ]
+}

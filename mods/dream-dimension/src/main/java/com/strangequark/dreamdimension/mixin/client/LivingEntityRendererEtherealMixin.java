@@ -3,12 +3,12 @@ package com.strangequark.dreamdimension.mixin.client;
 import com.strangequark.dreamdimension.DreamDimensionMod;
 import com.strangequark.dreamdimension.client.EtherealRenderStateAccess;
 import com.strangequark.dreamdimension.ethereal.EtherealEvents;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,7 +20,7 @@ public abstract class LivingEntityRendererEtherealMixin<S extends LivingEntityRe
     private static final Identifier ETHEREAL_MOB_TEXTURE = DreamDimensionMod.id("textures/entity/ethereal_mob.png");
 
     @Inject(
-            method = "updateRenderState(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;F)V",
+            method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V",
             at = @At("RETURN")
     )
     private void quarkmod$updateEtherealRenderState(
@@ -34,7 +34,7 @@ public abstract class LivingEntityRendererEtherealMixin<S extends LivingEntityRe
     }
 
     @Inject(
-            method = "getRenderLayer(Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;ZZZ)Lnet/minecraft/client/render/RenderLayer;",
+            method = "getRenderType(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;ZZZ)Lnet/minecraft/client/renderer/rendertype/RenderType;",
             at = @At("HEAD"),
             cancellable = true
     )
@@ -43,21 +43,21 @@ public abstract class LivingEntityRendererEtherealMixin<S extends LivingEntityRe
             boolean visible,
             boolean translucent,
             boolean outline,
-            CallbackInfoReturnable<RenderLayer> cir
+            CallbackInfoReturnable<RenderType> cir
     ) {
         if (((EtherealRenderStateAccess) state).quarkmod$isEthereal() && visible) {
-            cir.setReturnValue(RenderLayer.getEntityTranslucentEmissive(ETHEREAL_MOB_TEXTURE));
+            cir.setReturnValue(net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentEmissive(ETHEREAL_MOB_TEXTURE));
         }
     }
 
     @Inject(
-            method = "getMixColor(Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;)I",
+            method = "getModelTint(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)I",
             at = @At("HEAD"),
             cancellable = true
     )
     private void quarkmod$getEtherealMixColor(LivingEntityRenderState state, CallbackInfoReturnable<Integer> cir) {
         if (((EtherealRenderStateAccess) state).quarkmod$isEthereal()) {
-            int alpha = 205 + MathHelper.clamp((int) (MathHelper.sin(state.age * 0.16F) * 24.0F), -24, 24);
+            int alpha = 205 + Math.clamp((int) (Mth.sin(state.ageInTicks * 0.16F) * 24.0F), -24, 24);
             cir.setReturnValue(alpha << 24 | 0xE8FEFF);
         }
     }

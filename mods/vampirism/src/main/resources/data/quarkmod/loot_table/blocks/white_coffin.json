@@ -6,21 +6,19 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quarkmod:white_coffin"
-        }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        },
-        {
-          "condition": "minecraft:block_state_property",
-          "block": "quarkmod:white_coffin",
-          "properties": {
-            "part": "head"
+          "name": "quarkmod:white_coffin",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "quarkmod:white_coffin",
+            "state": {
+              "part": "head"
+            }
           }
         }
-      ]
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

@@ -7,7 +7,7 @@ import com.strangequark.ancientexpansion.loot.AncientExpansionLootTables;
 import com.strangequark.ancientexpansion.network.EchoProspectorPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,12 +17,12 @@ public final class AncientExpansionMod implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static Identifier id(String path) {
-        return Identifier.of(REGISTRY_NAMESPACE, path);
+        return Identifier.fromNamespaceAndPath(REGISTRY_NAMESPACE, path);
     }
 
     @Override
     public void onInitialize() {
-        PayloadTypeRegistry.playS2C().register(EchoProspectorPayload.ID, EchoProspectorPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(EchoProspectorPayload.ID, EchoProspectorPayload.CODEC);
         ModBlocks.registerModBlocks();
         ModItems.registerModItems();
         AncientExpansionLootTables.register();

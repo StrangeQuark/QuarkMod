@@ -1,12 +1,11 @@
 package com.strangequark.vampirism.vampire;
 
 import com.strangequark.vampirism.block.ModBlocks;
-import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.entity.player.Player;
 
 public final class CoffinSleepHandler {
     private static final long DAY_LENGTH = 24_000L;
@@ -15,37 +14,24 @@ public final class CoffinSleepHandler {
     private CoffinSleepHandler() {
     }
 
-    public static void register() {
-        EntitySleepEvents.ALLOW_SLEEP_TIME.register((player, sleepingPos, vanillaResult) -> {
-            if (player.getWorld() instanceof ServerWorld world
-                    && ModBlocks.isCoffin(world.getBlockState(sleepingPos))
-                    && VampireData.isVampire(player)
-                    && isDaySleepTime(world)) {
-                return ActionResult.SUCCESS;
-            }
-
-            return ActionResult.PASS;
-        });
+    public static void setSpawnPoint(ServerPlayer player, ServerLevel world, BlockPos pos) {
+        player.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(world.dimension(), pos, player.getYRot(), player.getXRot()), false), true);
     }
 
-    public static void setSpawnPoint(ServerPlayerEntity player, ServerWorld world, BlockPos pos) {
-        player.setSpawnPoint(new ServerPlayerEntity.Respawn(world.getRegistryKey(), pos, player.getYaw(), false), true);
+    public static boolean isDaySleepTime(ServerLevel world) {
+        return Math.floorMod(world.getDefaultClockTime(), DAY_LENGTH) < NIGHT_START;
     }
 
-    public static boolean isDaySleepTime(ServerWorld world) {
-        return Math.floorMod(world.getTimeOfDay(), DAY_LENGTH) < NIGHT_START;
-    }
-
-    public static boolean shouldSuppressDayWake(PlayerEntity player) {
-        return player instanceof ServerPlayerEntity serverPlayer
-                && isDaySleepTime(serverPlayer.getWorld())
+    public static boolean shouldSuppressDayWake(Player player) {
+        return player instanceof ServerPlayer serverPlayer
+                && isDaySleepTime(serverPlayer.level())
                 && isCoffinSleeper(serverPlayer);
     }
 
-    public static boolean isCoffinSleeper(PlayerEntity player) {
+    public static boolean isCoffinSleeper(Player player) {
         return player.isSleeping()
-                && player.getSleepingPosition()
-                .map(pos -> ModBlocks.isCoffin(player.getWorld().getBlockState(pos)))
+                && player.getSleepingPos()
+                .map(pos -> ModBlocks.isCoffin(player.level().getBlockState(pos)))
                 .orElse(false);
     }
 

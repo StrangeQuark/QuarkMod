@@ -1,25 +1,24 @@
 package com.strangequark.dreamdimension.item;
 
 import com.strangequark.dreamdimension.DreamDimensionMod;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
-import net.minecraft.block.Block;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ToolMaterial;
-import net.minecraft.item.equipment.ArmorMaterial;
-import net.minecraft.item.equipment.EquipmentAsset;
-import net.minecraft.item.equipment.EquipmentAssetKeys;
-import net.minecraft.item.equipment.EquipmentType;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
-
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.level.block.Block;
 import java.util.Map;
 
 public final class ModItems {
@@ -43,77 +42,77 @@ public final class ModItems {
     public static final int ETHEREAL_BOOTS_ARMOR = 3;
     public static final float ETHEREAL_ARMOR_TOUGHNESS = 2.0F;
 
-    private static final RegistryKey<EquipmentAsset> ETHEREAL_EQUIPMENT_ASSET = RegistryKey.of(
-            EquipmentAssetKeys.REGISTRY_KEY,
+    private static final ResourceKey<EquipmentAsset> ETHEREAL_EQUIPMENT_ASSET = ResourceKey.create(
+            EquipmentAssets.ROOT_ID,
             DreamDimensionMod.id("ethereal")
     );
     private static final ArmorMaterial ETHEREAL_ARMOR_MATERIAL = new ArmorMaterial(
             33,
             Map.of(
-                    EquipmentType.HELMET, ETHEREAL_HELMET_ARMOR,
-                    EquipmentType.CHESTPLATE, ETHEREAL_CHESTPLATE_ARMOR,
-                    EquipmentType.LEGGINGS, ETHEREAL_LEGGINGS_ARMOR,
-                    EquipmentType.BOOTS, ETHEREAL_BOOTS_ARMOR,
-                    EquipmentType.BODY, 11
+                    ArmorType.HELMET, ETHEREAL_HELMET_ARMOR,
+                    ArmorType.CHESTPLATE, ETHEREAL_CHESTPLATE_ARMOR,
+                    ArmorType.LEGGINGS, ETHEREAL_LEGGINGS_ARMOR,
+                    ArmorType.BOOTS, ETHEREAL_BOOTS_ARMOR,
+                    ArmorType.BODY, 11
             ),
             10,
-            SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND,
+            SoundEvents.ARMOR_EQUIP_DIAMOND,
             ETHEREAL_ARMOR_TOUGHNESS,
             0.0F,
             ETHEREAL_TOOL_MATERIALS,
             ETHEREAL_EQUIPMENT_ASSET
     );
 
-    public static final Item ETHEREAL_SHARD = register("ethereal_shard", EtherealItem::new, new Item.Settings());
-    public static final Item ETHEREAL_SWORD = register("ethereal_sword", EtherealItem::new, new Item.Settings().sword(ETHEREAL_TOOL_MATERIAL, 3.0F, -2.4F));
-    public static final Item ETHEREAL_BOW = register("ethereal_bow", EtherealBowItem::new, new Item.Settings().maxDamage(384).enchantable(1).repairable(ETHEREAL_TOOL_MATERIALS));
-    public static final Item ETHEREAL_ARROW = register("ethereal_arrow", EtherealArrowItem::new, new Item.Settings());
-    public static final Item ETHEREAL_SHOVEL = register("ethereal_shovel", EtherealItem::new, new Item.Settings().shovel(ETHEREAL_TOOL_MATERIAL, 1.5F, -3.0F));
-    public static final Item ETHEREAL_PICKAXE = register("ethereal_pickaxe", EtherealItem::new, new Item.Settings().pickaxe(ETHEREAL_TOOL_MATERIAL, 1.0F, -2.8F));
+    public static final Item ETHEREAL_SHARD = register("ethereal_shard", EtherealItem::new, new Item.Properties());
+    public static final Item ETHEREAL_SWORD = register("ethereal_sword", EtherealItem::new, new Item.Properties().sword(ETHEREAL_TOOL_MATERIAL, 3.0F, -2.4F));
+    public static final Item ETHEREAL_BOW = register("ethereal_bow", EtherealBowItem::new, new Item.Properties().durability(384).enchantable(1).repairable(ETHEREAL_TOOL_MATERIALS));
+    public static final Item ETHEREAL_ARROW = register("ethereal_arrow", EtherealArrowItem::new, new Item.Properties());
+    public static final Item ETHEREAL_SHOVEL = register("ethereal_shovel", EtherealItem::new, new Item.Properties().shovel(ETHEREAL_TOOL_MATERIAL, 1.5F, -3.0F));
+    public static final Item ETHEREAL_PICKAXE = register("ethereal_pickaxe", EtherealItem::new, new Item.Properties().pickaxe(ETHEREAL_TOOL_MATERIAL, 1.0F, -2.8F));
     public static final Item ETHEREAL_AXE = register("ethereal_axe", settings -> new EtherealAxeItem(ETHEREAL_TOOL_MATERIAL, 5.0F, -3.0F, settings));
-    public static final Item ETHEREAL_HOE = register("ethereal_hoe", EtherealItem::new, new Item.Settings().hoe(ETHEREAL_TOOL_MATERIAL, -3.0F, 0.0F));
-    public static final Item ETHEREAL_HELMET = register("ethereal_helmet", EtherealItem::new, new Item.Settings().armor(ETHEREAL_ARMOR_MATERIAL, EquipmentType.HELMET));
-    public static final Item ETHEREAL_CHESTPLATE = register("ethereal_chestplate", EtherealItem::new, new Item.Settings().armor(ETHEREAL_ARMOR_MATERIAL, EquipmentType.CHESTPLATE));
-    public static final Item ETHEREAL_LEGGINGS = register("ethereal_leggings", EtherealItem::new, new Item.Settings().armor(ETHEREAL_ARMOR_MATERIAL, EquipmentType.LEGGINGS));
-    public static final Item ETHEREAL_BOOTS = register("ethereal_boots", EtherealItem::new, new Item.Settings().armor(ETHEREAL_ARMOR_MATERIAL, EquipmentType.BOOTS));
+    public static final Item ETHEREAL_HOE = register("ethereal_hoe", EtherealItem::new, new Item.Properties().hoe(ETHEREAL_TOOL_MATERIAL, -3.0F, 0.0F));
+    public static final Item ETHEREAL_HELMET = register("ethereal_helmet", EtherealItem::new, new Item.Properties().humanoidArmor(ETHEREAL_ARMOR_MATERIAL, ArmorType.HELMET));
+    public static final Item ETHEREAL_CHESTPLATE = register("ethereal_chestplate", EtherealItem::new, new Item.Properties().humanoidArmor(ETHEREAL_ARMOR_MATERIAL, ArmorType.CHESTPLATE));
+    public static final Item ETHEREAL_LEGGINGS = register("ethereal_leggings", EtherealItem::new, new Item.Properties().humanoidArmor(ETHEREAL_ARMOR_MATERIAL, ArmorType.LEGGINGS));
+    public static final Item ETHEREAL_BOOTS = register("ethereal_boots", EtherealItem::new, new Item.Properties().humanoidArmor(ETHEREAL_ARMOR_MATERIAL, ArmorType.BOOTS));
 
     private ModItems() {
     }
 
     public static void registerModItems() {
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries -> entries.add(ETHEREAL_SHARD));
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> {
-            entries.add(ETHEREAL_SWORD);
-            entries.add(ETHEREAL_BOW);
-            entries.add(ETHEREAL_ARROW);
-            entries.add(ETHEREAL_AXE);
-            entries.add(ETHEREAL_HELMET);
-            entries.add(ETHEREAL_CHESTPLATE);
-            entries.add(ETHEREAL_LEGGINGS);
-            entries.add(ETHEREAL_BOOTS);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(entries -> entries.accept(ETHEREAL_SHARD));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(entries -> {
+            entries.accept(ETHEREAL_SWORD);
+            entries.accept(ETHEREAL_BOW);
+            entries.accept(ETHEREAL_ARROW);
+            entries.accept(ETHEREAL_AXE);
+            entries.accept(ETHEREAL_HELMET);
+            entries.accept(ETHEREAL_CHESTPLATE);
+            entries.accept(ETHEREAL_LEGGINGS);
+            entries.accept(ETHEREAL_BOOTS);
         });
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> {
-            entries.add(ETHEREAL_SHOVEL);
-            entries.add(ETHEREAL_PICKAXE);
-            entries.add(ETHEREAL_AXE);
-            entries.add(ETHEREAL_HOE);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+            entries.accept(ETHEREAL_SHOVEL);
+            entries.accept(ETHEREAL_PICKAXE);
+            entries.accept(ETHEREAL_AXE);
+            entries.accept(ETHEREAL_HOE);
         });
     }
 
     public static boolean isEtherealWeaponOrTool(ItemStack stack) {
-        return stack != null && stack.isIn(ETHEREAL_WEAPONS_AND_TOOLS);
+        return stack != null && stack.is(ETHEREAL_WEAPONS_AND_TOOLS);
     }
 
     public static boolean isEtherealPickaxe(ItemStack stack) {
-        return stack != null && stack.isOf(ETHEREAL_PICKAXE);
+        return stack != null && stack.is(ETHEREAL_PICKAXE);
     }
 
     public static boolean isEtherealAxe(ItemStack stack) {
-        return stack != null && stack.isOf(ETHEREAL_AXE);
+        return stack != null && stack.is(ETHEREAL_AXE);
     }
 
     public static boolean isEtherealArmor(ItemStack stack) {
-        return stack != null && stack.isIn(ETHEREAL_ARMOR);
+        return stack != null && stack.is(ETHEREAL_ARMOR);
     }
 
     public static int getEtherealArmorValue(EquipmentSlot slot, ItemStack stack) {
@@ -134,25 +133,25 @@ public final class ModItems {
         return getEtherealArmorValue(slot, stack) > 0 ? ETHEREAL_ARMOR_TOUGHNESS : 0.0F;
     }
 
-    private static Item register(String name, Item.Settings settings) {
+    private static Item register(String name, Item.Properties settings) {
         return register(name, Item::new, settings);
     }
 
-    private static Item register(String name, java.util.function.Function<Item.Settings, Item> factory) {
-        return register(name, factory, new Item.Settings());
+    private static Item register(String name, java.util.function.Function<Item.Properties, Item> factory) {
+        return register(name, factory, new Item.Properties());
     }
 
-    private static Item register(String name, java.util.function.Function<Item.Settings, Item> factory, Item.Settings settings) {
+    private static Item register(String name, java.util.function.Function<Item.Properties, Item> factory, Item.Properties settings) {
         Identifier id = DreamDimensionMod.id(name);
-        RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
-        return Registry.register(Registries.ITEM, key, factory.apply(settings.registryKey(key)));
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
+        return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(settings.setId(key)));
     }
 
     private static TagKey<Item> itemTag(String path) {
-        return TagKey.of(RegistryKeys.ITEM, DreamDimensionMod.id(path));
+        return TagKey.create(Registries.ITEM, DreamDimensionMod.id(path));
     }
 
     private static TagKey<Block> blockTag(String path) {
-        return TagKey.of(RegistryKeys.BLOCK, DreamDimensionMod.id(path));
+        return TagKey.create(Registries.BLOCK, DreamDimensionMod.id(path));
     }
 }

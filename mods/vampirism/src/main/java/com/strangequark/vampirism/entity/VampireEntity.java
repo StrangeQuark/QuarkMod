@@ -1,51 +1,52 @@
 package com.strangequark.vampirism.entity;
 
 import com.strangequark.vampirism.VampirismMod;
-import net.minecraft.block.BedBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.component.EnchantmentEffectComponentTypes;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.EntityData;
-import net.minecraft.entity.EntityInteraction;
-import net.minecraft.entity.EntityStatuses;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.conversion.EntityConversionContext;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.ZombieEntity;
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.StackReference;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Uuids;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.LocalDifficulty;
-import net.minecraft.world.ServerWorldAccess;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldEvents;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ConversionParams;
+import net.minecraft.world.entity.EntityEvent;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.village.ReputationEventType;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
-public class VampireEntity extends ZombieEntity {
+public class VampireEntity extends Zombie {
     public static final Identifier DEFAULT_SKIN = VampirismMod.id("textures/entity/vampire.png");
     private static final String SKIN_KEY = "Skin";
     private static final String SPAWN_AS_BAT_KEY = "SpawnAsBat";
@@ -60,31 +61,31 @@ public class VampireEntity extends ZombieEntity {
     private static final int DEFAULT_CONVERSION_TIME = -1;
     private static final int CONVERSION_BLOCK_SEARCH_RADIUS = 4;
     private static final int MAX_CONVERSION_SPEED_BLOCKS = 14;
-    private static final TrackedData<String> SKIN =
-            DataTracker.registerData(VampireEntity.class, TrackedDataHandlerRegistry.STRING);
-    private static final TrackedData<Boolean> CONVERTING =
-            DataTracker.registerData(VampireEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final EntityDataAccessor<String> SKIN =
+            SynchedEntityData.defineId(VampireEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> CONVERTING =
+            SynchedEntityData.defineId(VampireEntity.class, EntityDataSerializers.BOOLEAN);
 
     private boolean spawnAsBat;
     private int conversionTimer = DEFAULT_CONVERSION_TIME;
     @Nullable
     private UUID converter;
 
-    public VampireEntity(EntityType<? extends VampireEntity> entityType, World world) {
+    public VampireEntity(EntityType<? extends VampireEntity> entityType, Level world) {
         super(entityType, world);
     }
 
     public Identifier getSkinTexture() {
-        Identifier skin = Identifier.tryParse(this.getDataTracker().get(SKIN));
+        Identifier skin = Identifier.tryParse(this.getEntityData().get(SKIN));
         return skin == null ? DEFAULT_SKIN : skin;
     }
 
     public void setSkinTexture(Identifier skin) {
-        this.getDataTracker().set(SKIN, skin.toString());
+        this.getEntityData().set(SKIN, skin.toString());
     }
 
     @Override
-    protected boolean canConvertInWater() {
+    protected boolean convertsInWater() {
         return false;
     }
 
@@ -100,10 +101,10 @@ public class VampireEntity extends ZombieEntity {
 
     @Override
     public void tick() {
-        if (!this.getWorld().isClient && this.isAlive() && this.isConverting()) {
+        if (!this.level().isClientSide() && this.isAlive() && this.isConverting()) {
             this.conversionTimer -= this.getConversionRate();
             if (this.conversionTimer <= 0) {
-                this.finishConversion((ServerWorld) this.getWorld());
+                this.finishConversion((ServerLevel) this.level());
             }
         }
 
@@ -111,8 +112,8 @@ public class VampireEntity extends ZombieEntity {
     }
 
     @Override
-    protected void mobTick(ServerWorld world) {
-        super.mobTick(world);
+    protected void customServerAiStep(ServerLevel world) {
+        super.customServerAiStep(world);
 
         if (this.isConverting()) {
             return;
@@ -133,110 +134,110 @@ public class VampireEntity extends ZombieEntity {
     }
 
     @Override
-    public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, EntityData entityData) {
-        EntityData initializedData = super.initialize(world, difficulty, spawnReason, entityData);
-        if (spawnReason != SpawnReason.CONVERSION && this.getRandom().nextFloat() < SPAWN_AS_BAT_CHANCE) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, EntitySpawnReason spawnReason, SpawnGroupData entityData) {
+        SpawnGroupData initializedData = super.finalizeSpawn(world, difficulty, spawnReason, entityData);
+        if (spawnReason != EntitySpawnReason.CONVERSION && this.getRandom().nextFloat() < SPAWN_AS_BAT_CHANCE) {
             this.spawnAsBat = true;
         }
         return initializedData;
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        super.initDataTracker(builder);
-        builder.add(SKIN, DEFAULT_SKIN.toString());
-        builder.add(CONVERTING, false);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SKIN, DEFAULT_SKIN.toString());
+        builder.define(CONVERTING, false);
     }
 
     @Override
-    protected void writeCustomData(WriteView view) {
-        super.writeCustomData(view);
+    protected void addAdditionalSaveData(ValueOutput view) {
+        super.addAdditionalSaveData(view);
         view.putString(SKIN_KEY, this.getSkinTexture().toString());
         view.putBoolean(SPAWN_AS_BAT_KEY, this.spawnAsBat);
         view.putInt(CONVERSION_TIME_KEY, this.isConverting() ? this.conversionTimer : DEFAULT_CONVERSION_TIME);
-        view.putNullable(CONVERSION_PLAYER_KEY, Uuids.INT_STREAM_CODEC, this.converter);
+        view.storeNullable(CONVERSION_PLAYER_KEY, UUIDUtil.CODEC, this.converter);
     }
 
     @Override
-    protected void readCustomData(ReadView view) {
-        super.readCustomData(view);
-        Identifier skin = Identifier.tryParse(view.getString(SKIN_KEY, DEFAULT_SKIN.toString()));
+    protected void readAdditionalSaveData(ValueInput view) {
+        super.readAdditionalSaveData(view);
+        Identifier skin = Identifier.tryParse(view.getStringOr(SKIN_KEY, DEFAULT_SKIN.toString()));
         this.setSkinTexture(skin == null ? DEFAULT_SKIN : skin);
-        this.spawnAsBat = view.getBoolean(SPAWN_AS_BAT_KEY, false);
+        this.spawnAsBat = view.getBooleanOr(SPAWN_AS_BAT_KEY, false);
 
-        int conversionTime = view.getInt(CONVERSION_TIME_KEY, DEFAULT_CONVERSION_TIME);
+        int conversionTime = view.getIntOr(CONVERSION_TIME_KEY, DEFAULT_CONVERSION_TIME);
         if (conversionTime != DEFAULT_CONVERSION_TIME) {
-            UUID conversionPlayer = view.read(CONVERSION_PLAYER_KEY, Uuids.INT_STREAM_CODEC).orElse(null);
+            UUID conversionPlayer = view.read(CONVERSION_PLAYER_KEY, UUIDUtil.CODEC).orElse(null);
             this.setConverting(conversionPlayer, conversionTime);
         } else {
-            this.getDataTracker().set(CONVERTING, false);
+            this.getEntityData().set(CONVERTING, false);
             this.conversionTimer = DEFAULT_CONVERSION_TIME;
             this.converter = null;
         }
     }
 
     @Override
-    public ActionResult interactMob(PlayerEntity player, Hand hand) {
-        ItemStack itemStack = player.getStackInHand(hand);
-        if (!itemStack.isOf(Items.GOLDEN_APPLE)) {
-            return super.interactMob(player, hand);
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack itemStack = player.getItemInHand(hand);
+        if (!itemStack.is(Items.GOLDEN_APPLE)) {
+            return super.mobInteract(player, hand);
         }
 
-        if (!this.hasStatusEffect(StatusEffects.WEAKNESS)) {
-            return ActionResult.CONSUME;
+        if (!this.hasEffect(MobEffects.WEAKNESS)) {
+            return InteractionResult.CONSUME;
         }
 
-        itemStack.decrementUnlessCreative(1, player);
-        if (!this.getWorld().isClient) {
-            this.setConverting(player.getUuid(), this.random.nextInt(RANDOM_CONVERSION_DELAY_TICKS) + BASE_CONVERSION_DELAY_TICKS);
+        itemStack.consume(1, player);
+        if (!this.level().isClientSide()) {
+            this.setConverting(player.getUUID(), this.random.nextInt(RANDOM_CONVERSION_DELAY_TICKS) + BASE_CONVERSION_DELAY_TICKS);
         }
 
-        return ActionResult.SUCCESS_SERVER;
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     @Override
-    public boolean infectVillager(ServerWorld world, VillagerEntity villager) {
+    public boolean convertVillagerToZombieVillager(ServerLevel world, Villager villager) {
         return false;
     }
 
     public boolean isConverting() {
-        return this.getDataTracker().get(CONVERTING);
+        return this.getEntityData().get(CONVERTING);
     }
 
     private void setConverting(@Nullable UUID uuid, int delay) {
         this.converter = uuid;
         this.conversionTimer = delay;
         this.spawnAsBat = false;
-        this.getDataTracker().set(CONVERTING, true);
-        this.removeStatusEffect(StatusEffects.WEAKNESS);
-        this.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, delay, Math.min(this.getWorld().getDifficulty().getId() - 1, 0)));
-        this.getWorld().sendEntityStatus(this, EntityStatuses.PLAY_CURE_ZOMBIE_VILLAGER_SOUND);
+        this.getEntityData().set(CONVERTING, true);
+        this.removeEffect(MobEffects.WEAKNESS);
+        this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, delay, Math.min(this.level().getDifficulty().getId() - 1, 0)));
+        this.level().broadcastEntityEvent(this, EntityEvent.ZOMBIE_CONVERTING);
     }
 
     @Override
-    public void handleStatus(byte status) {
-        if (status == EntityStatuses.PLAY_CURE_ZOMBIE_VILLAGER_SOUND) {
+    public void handleEntityEvent(byte status) {
+        if (status == EntityEvent.ZOMBIE_CONVERTING) {
             if (!this.isSilent()) {
-                this.getWorld()
-                        .playSoundClient(
+                this.level()
+                        .playLocalSound(
                                 this.getX(),
                                 this.getEyeY(),
                                 this.getZ(),
-                                SoundEvents.ENTITY_ZOMBIE_VILLAGER_CURE,
-                                this.getSoundCategory(),
+                                SoundEvents.ZOMBIE_VILLAGER_CURE,
+                                this.getSoundSource(),
                                 1.0F + this.random.nextFloat(),
                                 this.random.nextFloat() * 0.7F + 0.3F,
                                 false
                         );
             }
         } else {
-            super.handleStatus(status);
+            super.handleEntityEvent(status);
         }
     }
 
     @Override
-    public boolean canImmediatelyDespawn(double distanceSquared) {
-        return !this.isConverting() && super.canImmediatelyDespawn(distanceSquared);
+    public boolean removeWhenFarAway(double distanceSquared) {
+        return !this.isConverting() && super.removeWhenFarAway(distanceSquared);
     }
 
     private boolean shouldTransformIntoBat() {
@@ -244,11 +245,11 @@ public class VampireEntity extends ZombieEntity {
             return false;
         }
 
-        return this.getTarget() != null || this.getAttacker() != null || this.getLastAttacker() != null;
+        return this.getTarget() != null || this.getLastHurtByMob() != null || this.getLastAttacker() != null;
     }
 
     private void passiveHeal() {
-        if (this.age % PASSIVE_HEAL_INTERVAL_TICKS == 0 && this.isAlive() && this.getHealth() < this.getMaxHealth()) {
+        if (this.tickCount % PASSIVE_HEAL_INTERVAL_TICKS == 0 && this.isAlive() && this.getHealth() < this.getMaxHealth()) {
             this.setHealth(Math.min(this.getMaxHealth(), this.getHealth() + PASSIVE_HEAL_AMOUNT));
         }
     }
@@ -256,7 +257,7 @@ public class VampireEntity extends ZombieEntity {
     private LivingEntity getFleeThreat() {
         LivingEntity threat = this.getTarget();
         if (threat == null) {
-            threat = this.getAttacker();
+            threat = this.getLastHurtByMob();
         }
         if (threat == null) {
             threat = this.getLastAttacker();
@@ -267,38 +268,38 @@ public class VampireEntity extends ZombieEntity {
     private void transformIntoBat(LivingEntity threat) {
         final LivingEntity fleeThreat = threat;
         float remainingHealth = this.getHealth();
-        EntityConversionContext context = EntityConversionContext.create(this, false, true);
-        this.convertTo(ModEntities.VAMPIRIC_BAT, context, SpawnReason.CONVERSION, bat -> {
+        ConversionParams context = ConversionParams.single(this, false, true);
+        this.convertTo(ModEntities.VAMPIRIC_BAT, context, EntitySpawnReason.CONVERSION, bat -> {
             bat.setHealth(Math.max(1.0F, Math.min(bat.getMaxHealth(), remainingHealth)));
-            bat.setRoosting(false);
+            bat.setResting(false);
             if (fleeThreat != null) {
                 bat.startFleeingFrom(fleeThreat);
             }
         });
     }
 
-    private void finishConversion(ServerWorld world) {
-        this.convertTo(EntityType.VILLAGER, EntityConversionContext.create(this, false, false), SpawnReason.CONVERSION, villager -> {
-            for (EquipmentSlot equipmentSlot : this.dropForeignEquipment(
+    private void finishConversion(ServerLevel world) {
+        this.convertTo(EntityTypes.VILLAGER, ConversionParams.single(this, false, false), EntitySpawnReason.CONVERSION, villager -> {
+            for (EquipmentSlot equipmentSlot : this.dropPreservedEquipment(
                     world,
-                    stack -> !EnchantmentHelper.hasAnyEnchantmentsWith(stack, EnchantmentEffectComponentTypes.PREVENT_ARMOR_CHANGE)
+                    stack -> !EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)
             )) {
-                StackReference stackReference = villager.getStackReference(equipmentSlot.getEntitySlotId() + 300);
-                stackReference.set(this.getEquippedStack(equipmentSlot));
+                SlotAccess stackReference = villager.getSlot(equipmentSlot.getIndex() + 300);
+                stackReference.set(this.getItemBySlot(equipmentSlot));
             }
 
-            villager.initialize(world, world.getLocalDifficulty(villager.getBlockPos()), SpawnReason.CONVERSION, null);
-            villager.reinitializeBrain(world);
+            villager.finalizeSpawn(world, world.getCurrentDifficultyAt(villager.blockPosition()), EntitySpawnReason.CONVERSION, null);
+            villager.refreshBrain(world);
             if (this.converter != null) {
-                PlayerEntity player = world.getPlayerByUuid(this.converter);
-                if (player instanceof ServerPlayerEntity) {
-                    world.handleInteraction(EntityInteraction.ZOMBIE_VILLAGER_CURED, player, villager);
+                Player player = world.getPlayerByUUID(this.converter);
+                if (player instanceof ServerPlayer) {
+                    world.onReputationEvent(ReputationEventType.ZOMBIE_VILLAGER_CURED, player, villager);
                 }
             }
 
-            villager.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 200, 0));
+            villager.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0));
             if (!this.isSilent()) {
-                world.syncWorldEvent(null, WorldEvents.ZOMBIE_VILLAGER_CURED, this.getBlockPos(), 0);
+                world.levelEvent(null, LevelEvent.SOUND_ZOMBIE_CONVERTED, this.blockPosition(), 0);
             }
         });
     }
@@ -307,7 +308,7 @@ public class VampireEntity extends ZombieEntity {
         int rate = 1;
         if (this.random.nextFloat() < 0.01F) {
             int checkedBlocks = 0;
-            BlockPos.Mutable mutable = new BlockPos.Mutable();
+            BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
 
             for (int x = (int) this.getX() - CONVERSION_BLOCK_SEARCH_RADIUS;
                  x < (int) this.getX() + CONVERSION_BLOCK_SEARCH_RADIUS && checkedBlocks < MAX_CONVERSION_SPEED_BLOCKS;
@@ -318,8 +319,8 @@ public class VampireEntity extends ZombieEntity {
                     for (int z = (int) this.getZ() - CONVERSION_BLOCK_SEARCH_RADIUS;
                          z < (int) this.getZ() + CONVERSION_BLOCK_SEARCH_RADIUS && checkedBlocks < MAX_CONVERSION_SPEED_BLOCKS;
                          z++) {
-                        BlockState blockState = this.getWorld().getBlockState(mutable.set(x, y, z));
-                        if (blockState.isOf(Blocks.IRON_BARS) || blockState.getBlock() instanceof BedBlock) {
+                        BlockState blockState = this.level().getBlockState(mutable.set(x, y, z));
+                        if (blockState.is(Blocks.IRON_BARS) || blockState.getBlock() instanceof BedBlock) {
                             if (this.random.nextFloat() < 0.3F) {
                                 rate++;
                             }
@@ -336,16 +337,16 @@ public class VampireEntity extends ZombieEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ENTITY_ZOMBIE_VILLAGER_AMBIENT;
+        return SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENTITY_ZOMBIE_VILLAGER_HURT;
+        return SoundEvents.ZOMBIE_VILLAGER_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENTITY_ZOMBIE_VILLAGER_DEATH;
+        return SoundEvents.ZOMBIE_VILLAGER_DEATH;
     }
 }

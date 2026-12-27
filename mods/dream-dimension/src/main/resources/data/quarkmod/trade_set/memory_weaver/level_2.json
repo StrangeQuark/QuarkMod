@@ -1,0 +1,9 @@
+{
+  "amount": 2,
+  "random_sequence": "quarkmod:trade_set/memory_weaver/level_2",
+  "trades": [
+    "quarkmod:memory_weaver/level_2/1",
+    "quarkmod:memory_weaver/level_2/2",
+    "quarkmod:memory_weaver/level_2/3"
+  ]
+}

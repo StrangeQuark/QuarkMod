@@ -1,6 +1,9 @@
 {
   "parent": "minecraft:block/leaves",
   "textures": {
-    "all": "quarkmod:block/ethereal_leaves"
+    "all": {
+      "sprite": "quarkmod:block/ethereal_leaves",
+      "force_translucent": true
+    }
   }
 }

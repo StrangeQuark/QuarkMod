@@ -2,22 +2,22 @@ package com.strangequark.dreamdimension.block;
 
 import com.strangequark.dreamdimension.DreamDimensionMod;
 import com.strangequark.dreamdimension.item.EtherealBlockItem;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.PillarBlock;
-import net.minecraft.block.UntintedParticleLeavesBlock;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.util.Identifier;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public final class ModBlocks {
     public static final TagKey<Block> ETHEREAL_PICKAXE_MINEABLE = blockTag("ethereal_pickaxe_mineable");
@@ -31,10 +31,10 @@ public final class ModBlocks {
     public static final Block WAKING_ANVIL = register("waking_anvil", dreamWorkstationSettings());
     public static final Block DRIFT_COMPOSTER = register("drift_composter", dreamWorkstationSettings());
     public static final Block ETHEREAL_ORE = register("ethereal_ore", etherealOreSettings());
-    public static final Block ETHEREAL_LOG = register("ethereal_log", settings -> new PillarBlock(settings), etherealLogSettings());
+    public static final Block ETHEREAL_LOG = register("ethereal_log", settings -> new RotatedPillarBlock(settings), etherealLogSettings());
     public static final Block ETHEREAL_LEAVES = register(
             "ethereal_leaves",
-            settings -> new UntintedParticleLeavesBlock(0.01F, ParticleTypes.END_ROD, settings),
+            settings -> new UntintedParticleLeavesBlock(0.01F, ParticleTypes.END_ROD, java.util.Optional.empty(), settings),
             etherealLeavesSettings()
     );
 
@@ -42,63 +42,63 @@ public final class ModBlocks {
     }
 
     public static void registerModBlocks() {
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> {
-            entries.add(SOMNARIUM);
-            entries.add(LUCID_CHARTING_TABLE);
-            entries.add(ECHO_LECTERN);
-            entries.add(STARGAZER_TABLE);
-            entries.add(MEMORY_LOOM);
-            entries.add(WAKING_ANVIL);
-            entries.add(DRIFT_COMPOSTER);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
+            entries.accept(SOMNARIUM);
+            entries.accept(LUCID_CHARTING_TABLE);
+            entries.accept(ECHO_LECTERN);
+            entries.accept(STARGAZER_TABLE);
+            entries.accept(MEMORY_LOOM);
+            entries.accept(WAKING_ANVIL);
+            entries.accept(DRIFT_COMPOSTER);
         });
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.NATURAL).register(entries -> {
-            entries.add(ETHEREAL_ORE);
-            entries.add(ETHEREAL_LOG);
-            entries.add(ETHEREAL_LEAVES);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries -> {
+            entries.accept(ETHEREAL_ORE);
+            entries.accept(ETHEREAL_LOG);
+            entries.accept(ETHEREAL_LEAVES);
         });
     }
 
-    private static AbstractBlock.Settings dreamWorkstationSettings() {
-        return AbstractBlock.Settings.copy(Blocks.AMETHYST_BLOCK)
+    private static BlockBehaviour.Properties dreamWorkstationSettings() {
+        return BlockBehaviour.Properties.ofFullCopy(Blocks.AMETHYST_BLOCK)
                 .strength(1.5F, 6.0F)
-                .luminance(state -> 3);
+                .lightLevel(state -> 3);
     }
 
-    private static AbstractBlock.Settings etherealOreSettings() {
-        return AbstractBlock.Settings.copy(Blocks.DIAMOND_ORE)
+    private static BlockBehaviour.Properties etherealOreSettings() {
+        return BlockBehaviour.Properties.ofFullCopy(Blocks.DIAMOND_ORE)
                 .strength(4.5F, 6.0F)
-                .luminance(state -> 4)
-                .nonOpaque()
-                .requiresTool();
+                .lightLevel(state -> 4)
+                .noOcclusion()
+                .requiresCorrectToolForDrops();
     }
 
-    private static AbstractBlock.Settings etherealLogSettings() {
-        return AbstractBlock.Settings.copy(Blocks.WARPED_STEM)
+    private static BlockBehaviour.Properties etherealLogSettings() {
+        return BlockBehaviour.Properties.ofFullCopy(Blocks.WARPED_STEM)
                 .strength(2.2F)
-                .luminance(state -> 2)
-                .nonOpaque();
+                .lightLevel(state -> 2)
+                .noOcclusion();
     }
 
-    private static AbstractBlock.Settings etherealLeavesSettings() {
-        return AbstractBlock.Settings.copy(Blocks.CHERRY_LEAVES)
-                .luminance(state -> 2)
-                .nonOpaque()
-                .ticksRandomly();
+    private static BlockBehaviour.Properties etherealLeavesSettings() {
+        return BlockBehaviour.Properties.ofFullCopy(Blocks.CHERRY_LEAVES)
+                .lightLevel(state -> 2)
+                .noOcclusion()
+                .randomTicks();
     }
 
-    private static Block register(String name, AbstractBlock.Settings settings) {
+    private static Block register(String name, BlockBehaviour.Properties settings) {
         return register(name, Block::new, settings);
     }
 
-    private static Block register(String name, java.util.function.Function<AbstractBlock.Settings, Block> factory, AbstractBlock.Settings settings) {
+    private static Block register(String name, java.util.function.Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties settings) {
         Identifier id = DreamDimensionMod.id(name);
-        RegistryKey<Block> blockKey = RegistryKey.of(RegistryKeys.BLOCK, id);
-        Block block = Registry.register(Registries.BLOCK, blockKey, factory.apply(settings.registryKey(blockKey)));
+        ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, id);
+        Block block = Registry.register(BuiltInRegistries.BLOCK, blockKey, factory.apply(settings.setId(blockKey)));
 
-        RegistryKey<Item> itemKey = RegistryKey.of(RegistryKeys.ITEM, id);
-        Item.Settings itemSettings = new Item.Settings().registryKey(itemKey).useBlockPrefixedTranslationKey();
+        ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
+        Item.Properties itemSettings = new Item.Properties().setId(itemKey).useBlockDescriptionPrefix();
         Registry.register(
-                Registries.ITEM,
+                BuiltInRegistries.ITEM,
                 itemKey,
                 name.startsWith("ethereal_") ? new EtherealBlockItem(block, itemSettings) : new BlockItem(block, itemSettings)
         );
@@ -107,6 +107,6 @@ public final class ModBlocks {
     }
 
     private static TagKey<Block> blockTag(String path) {
-        return TagKey.of(RegistryKeys.BLOCK, DreamDimensionMod.id(path));
+        return TagKey.create(Registries.BLOCK, DreamDimensionMod.id(path));
     }
 }

@@ -6,21 +6,19 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quarkmod:brown_coffin"
-        }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        },
-        {
-          "condition": "minecraft:block_state_property",
-          "block": "quarkmod:brown_coffin",
-          "properties": {
-            "part": "head"
+          "name": "quarkmod:brown_coffin",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "quarkmod:brown_coffin",
+            "state": {
+              "part": "head"
+            }
           }
         }
-      ]
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

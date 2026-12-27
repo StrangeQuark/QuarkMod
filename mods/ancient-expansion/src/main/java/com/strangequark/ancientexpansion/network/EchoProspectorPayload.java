@@ -1,32 +1,23 @@
 package com.strangequark.ancientexpansion.network;
 
 import com.strangequark.ancientexpansion.AncientExpansionMod;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.math.BlockPos;
-
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-public record EchoProspectorPayload(List<BlockPos> positions) implements CustomPayload {
-    public static final CustomPayload.Id<EchoProspectorPayload> ID = new CustomPayload.Id<>(AncientExpansionMod.id("echo_prospector"));
-    public static final PacketCodec<RegistryByteBuf, EchoProspectorPayload> CODEC = PacketCodec.of(EchoProspectorPayload::write, EchoProspectorPayload::new);
+public record EchoProspectorPayload(List<BlockPos> positions) implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<EchoProspectorPayload> ID = new CustomPacketPayload.Type<>(AncientExpansionMod.id("echo_prospector"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, EchoProspectorPayload> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(256)), EchoProspectorPayload::positions, EchoProspectorPayload::new);
 
     public EchoProspectorPayload {
         positions = List.copyOf(positions);
     }
 
-    private EchoProspectorPayload(RegistryByteBuf buf) {
-        this(buf.readList(packetByteBuf -> packetByteBuf.readBlockPos()));
-    }
-
-    private void write(RegistryByteBuf buf) {
-        buf.writeCollection(positions, (packetByteBuf, pos) -> packetByteBuf.writeBlockPos(pos));
-    }
-
     @Override
-    public Id<? extends CustomPayload> getId() {
+    public Type<? extends CustomPacketPayload> type() {
         return ID;
     }
 }

@@ -6,21 +6,19 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quarkmod:orange_coffin"
-        }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        },
-        {
-          "condition": "minecraft:block_state_property",
-          "block": "quarkmod:orange_coffin",
-          "properties": {
-            "part": "head"
+          "name": "quarkmod:orange_coffin",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "quarkmod:orange_coffin",
+            "state": {
+              "part": "head"
+            }
           }
         }
-      ]
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

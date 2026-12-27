@@ -4,81 +4,81 @@ import com.strangequark.vampirism.entity.VampireEntity;
 import com.strangequark.vampirism.vampire.BloodFeeding;
 import com.strangequark.vampirism.vampire.BloodDrainReactions;
 import com.strangequark.vampirism.vampire.BloodType;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 
 public class BloodSiphonItem extends Item {
     private static final String SIPHON_KEY = "quarkmod:blood_siphon";
     private static final String SIPHON_VERSION_KEY = "quarkmod:siphon_version";
     private static final int VAMPIRIC_BLOOD_SIPHON_DAMAGE = 8;
 
-    public BloodSiphonItem(Settings settings) {
+    public BloodSiphonItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ItemStack getDefaultStack() {
-        ItemStack stack = super.getDefaultStack();
+    public ItemStack getDefaultInstance() {
+        ItemStack stack = super.getDefaultInstance();
         markSiphon(stack);
         return stack;
     }
 
-    public static NbtComponent createSiphonData() {
-        NbtCompound nbt = new NbtCompound();
+    public static CustomData createSiphonData() {
+        CompoundTag nbt = new CompoundTag();
         nbt.putBoolean(SIPHON_KEY, true);
         nbt.putInt(SIPHON_VERSION_KEY, 1);
-        return NbtComponent.of(nbt);
+        return CustomData.of(nbt);
     }
 
     public static void markSiphon(ItemStack stack) {
-        stack.set(DataComponentTypes.CUSTOM_DATA, createSiphonData());
+        stack.set(DataComponents.CUSTOM_DATA, createSiphonData());
     }
 
     public static boolean isSiphon(ItemStack stack) {
-        NbtComponent customData = stack.get(DataComponentTypes.CUSTOM_DATA);
-        return stack.isOf(ModItems.BLOOD_SIPHON)
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        return stack.is(ModItems.BLOOD_SIPHON)
                 && customData != null
-                && customData.copyNbt().getBoolean(SIPHON_KEY, false);
+                && customData.copyTag().getBooleanOr(SIPHON_KEY, false);
     }
 
-    public static ActionResult trySiphon(ServerPlayerEntity player, LivingEntity target) {
+    public static InteractionResult trySiphon(ServerPlayer player, LivingEntity target) {
         if (!BloodFeeding.canSiphon(player, target)) {
-            return ActionResult.PASS;
+            return InteractionResult.PASS;
         }
 
         boolean isVampire = target instanceof VampireEntity;
         BloodType bloodType = BloodType.fromEntity(target);
         if (!isVampire && bloodType == null) {
-            return ActionResult.FAIL;
+            return InteractionResult.FAIL;
         }
 
         int siphonDamage = isVampire ? VAMPIRIC_BLOOD_SIPHON_DAMAGE : bloodType.bottleThirst();
         if (target.getHealth() < siphonDamage) {
-            return ActionResult.FAIL;
+            return InteractionResult.FAIL;
         }
 
-        Hand bottleHand = findBottleHand(player);
+        InteractionHand bottleHand = findBottleHand(player);
         int bottleSlot = bottleHand == null ? findBottleSlot(player) : -1;
         if (bottleHand == null && bottleSlot < 0) {
-            return ActionResult.FAIL;
+            return InteractionResult.FAIL;
         }
 
-        ServerWorld world = player.getWorld();
-        target.timeUntilRegen = 0;
+        ServerLevel world = player.level();
+        target.setInvulnerableTime(0);
         target.hurtTime = 0;
-        if (!target.damage(world, world.getDamageSources().generic(), siphonDamage)) {
-            return ActionResult.FAIL;
+        if (!target.hurtServer(world, world.damageSources().generic(), siphonDamage)) {
+            return InteractionResult.FAIL;
         }
         BloodDrainReactions.reactToDrain(player, target);
         BloodFeeding.startSiphonPose(player);
@@ -87,12 +87,12 @@ public class BloodSiphonItem extends Item {
         if (bottleHand != null) {
             replaceBottleInHand(player, bottleHand, bloodBottle);
         } else {
-            ItemStack bottleStack = player.getInventory().getStack(bottleSlot);
-            bottleStack.decrement(1);
+            ItemStack bottleStack = player.getInventory().getItem(bottleSlot);
+            bottleStack.shrink(1);
             if (bottleStack.isEmpty()) {
-                player.getInventory().setStack(bottleSlot, ItemStack.EMPTY);
+                player.getInventory().setItem(bottleSlot, ItemStack.EMPTY);
             }
-            player.giveOrDropStack(bloodBottle);
+            player.handleExtraItemsCreatedOnUse(bloodBottle);
         }
 
         world.playSound(
@@ -100,30 +100,30 @@ public class BloodSiphonItem extends Item {
                 player.getX(),
                 player.getY(),
                 player.getZ(),
-                SoundEvents.ITEM_BOTTLE_FILL,
-                SoundCategory.PLAYERS,
+                SoundEvents.BOTTLE_FILL,
+                SoundSource.PLAYERS,
                 1.0F,
                 0.6F
         );
-        return ActionResult.SUCCESS_SERVER;
+        return InteractionResult.SUCCESS_SERVER;
     }
 
-    private static Hand findBottleHand(ServerPlayerEntity player) {
-        if (player.getOffHandStack().isOf(Items.GLASS_BOTTLE)) {
-            return Hand.OFF_HAND;
+    private static InteractionHand findBottleHand(ServerPlayer player) {
+        if (player.getOffhandItem().is(Items.GLASS_BOTTLE)) {
+            return InteractionHand.OFF_HAND;
         }
 
-        ItemStack mainHandStack = player.getMainHandStack();
-        if (mainHandStack.isOf(Items.GLASS_BOTTLE)) {
-            return Hand.MAIN_HAND;
+        ItemStack mainHandStack = player.getMainHandItem();
+        if (mainHandStack.is(Items.GLASS_BOTTLE)) {
+            return InteractionHand.MAIN_HAND;
         }
 
         return null;
     }
 
-    private static int findBottleSlot(ServerPlayerEntity player) {
-        for (int slot = 0; slot < player.getInventory().getMainStacks().size(); slot++) {
-            if (player.getInventory().getStack(slot).isOf(Items.GLASS_BOTTLE)) {
+    private static int findBottleSlot(ServerPlayer player) {
+        for (int slot = 0; slot < player.getInventory().getNonEquipmentItems().size(); slot++) {
+            if (player.getInventory().getItem(slot).is(Items.GLASS_BOTTLE)) {
                 return slot;
             }
         }
@@ -131,14 +131,14 @@ public class BloodSiphonItem extends Item {
         return -1;
     }
 
-    private static void replaceBottleInHand(ServerPlayerEntity player, Hand hand, ItemStack bloodBottle) {
-        ItemStack bottleStack = player.getStackInHand(hand);
-        bottleStack.decrement(1);
+    private static void replaceBottleInHand(ServerPlayer player, InteractionHand hand, ItemStack bloodBottle) {
+        ItemStack bottleStack = player.getItemInHand(hand);
+        bottleStack.shrink(1);
         if (bottleStack.isEmpty()) {
-            player.setStackInHand(hand, bloodBottle);
+            player.setItemInHand(hand, bloodBottle);
             return;
         }
 
-        player.giveOrDropStack(bloodBottle);
+        player.handleExtraItemsCreatedOnUse(bloodBottle);
     }
 }

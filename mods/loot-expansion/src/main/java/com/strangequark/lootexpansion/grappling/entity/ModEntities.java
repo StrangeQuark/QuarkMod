@@ -1,13 +1,14 @@
 package com.strangequark.lootexpansion.grappling.entity;
 
 import com.strangequark.lootexpansion.LootExpansionMod;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnGroup;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.MobCategory;
 
 public final class ModEntities {
     public static final EntityType<GrapplingHookEntity> GRAPPLING_HOOK = registerGrapplingHook();
@@ -20,13 +21,13 @@ public final class ModEntities {
 
     private static EntityType<GrapplingHookEntity> registerGrapplingHook() {
         Identifier id = LootExpansionMod.id("grappling_hook");
-        RegistryKey<EntityType<?>> key = RegistryKey.of(RegistryKeys.ENTITY_TYPE, id);
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id);
         EntityType<GrapplingHookEntity> type = EntityType.Builder
-                .<GrapplingHookEntity>create(GrapplingHookEntity::new, SpawnGroup.MISC)
-                .dimensions(0.25F, 0.25F)
-                .maxTrackingRange(8)
-                .trackingTickInterval(2)
+                .<GrapplingHookEntity>of(GrapplingHookEntity::new, MobCategory.MISC)
+                .sized(0.25F, 0.25F)
+                .clientTrackingRange(8)
+                .updateInterval(2)
                 .build(key);
-        return Registry.register(Registries.ENTITY_TYPE, key, type);
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, type);
     }
 }

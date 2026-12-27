@@ -1,11 +1,11 @@
 package com.strangequark.vampirism.mixin;
 
 import com.strangequark.vampirism.vampire.NewPlayerVampireStarter;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin(ServerPlayerEntity.class)
+@Mixin(ServerPlayer.class)
 public abstract class ServerPlayerEntityStartAsVampireMixin implements NewPlayerVampireStarter {
     @Unique
     private boolean quarkmod_vampirism$shouldStartAsVampire;

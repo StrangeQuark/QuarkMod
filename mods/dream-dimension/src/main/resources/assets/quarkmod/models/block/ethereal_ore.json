@@ -1,6 +1,9 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "quarkmod:block/ethereal_ore"
+    "all": {
+      "sprite": "quarkmod:block/ethereal_ore",
+      "force_translucent": true
+    }
   }
 }

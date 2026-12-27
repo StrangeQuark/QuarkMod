@@ -1,10 +1,10 @@
 package com.strangequark.vampirism.mixin;
 
 import com.strangequark.vampirism.vampire.VampireData;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.ai.brain.sensor.VillagerHostilesSensor;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.sensing.VillagerHostilesSensor;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,16 +14,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class VillagerHostilesSensorVampireMixin {
     private static final double VAMPIRE_PLAYER_DANGER_RANGE = 8.0D;
 
-    @Inject(method = "matches", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isMatchingEntity", at = @At("HEAD"), cancellable = true)
     private void quarkmod_vampirism$treatVampirePlayersAsHostile(
-            ServerWorld world,
+            ServerLevel world,
             LivingEntity entity,
             LivingEntity target,
             CallbackInfoReturnable<Boolean> cir
     ) {
-        if (target instanceof PlayerEntity player
+        if (target instanceof Player player
                 && VampireData.isVampire(player)
-                && target.squaredDistanceTo(entity) <= VAMPIRE_PLAYER_DANGER_RANGE * VAMPIRE_PLAYER_DANGER_RANGE) {
+                && target.distanceToSqr(entity) <= VAMPIRE_PLAYER_DANGER_RANGE * VAMPIRE_PLAYER_DANGER_RANGE) {
             cir.setReturnValue(true);
         }
     }

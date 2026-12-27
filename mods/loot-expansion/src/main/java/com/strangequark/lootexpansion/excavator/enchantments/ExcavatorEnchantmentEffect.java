@@ -1,20 +1,19 @@
 package com.strangequark.lootexpansion.excavator.enchantments;
 
 import com.mojang.serialization.MapCodec;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.enchantment.EnchantmentEffectContext;
-import net.minecraft.enchantment.effect.EnchantmentEntityEffect;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-
 import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.enchantment.EnchantedItemInUse;
+import net.minecraft.world.item.enchantment.effects.EnchantmentEntityEffect;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public record ExcavatorEnchantmentEffect() implements EnchantmentEntityEffect {
     public static final MapCodec<ExcavatorEnchantmentEffect> CODEC = MapCodec.unit(ExcavatorEnchantmentEffect::new);
@@ -37,28 +36,28 @@ public record ExcavatorEnchantmentEffect() implements EnchantmentEntityEffect {
     );
 
     @Override
-    public void apply(ServerWorld world, int level, EnchantmentEffectContext context, Entity user, Vec3d pos) {
-        if (!(user instanceof PlayerEntity player)) {
+    public void apply(ServerLevel world, int level, EnchantedItemInUse context, Entity user, Vec3 pos) {
+        if (!(user instanceof Player player)) {
             return;
         }
 
-        mine3x3(world, BlockPos.ofFloored(pos), player);
+        mine3x3(world, BlockPos.containing(pos), player);
     }
 
     @Override
-    public MapCodec<? extends EnchantmentEntityEffect> getCodec() {
+    public MapCodec<? extends EnchantmentEntityEffect> codec() {
         return CODEC;
     }
 
-    public static void mine3x3(ServerWorld world, BlockPos center, PlayerEntity player) {
-        HitResult hitResult = player.raycast(5.0, 0.0f, false);
+    public static void mine3x3(ServerLevel world, BlockPos center, Player player) {
+        HitResult hitResult = player.pick(5.0, 0.0f, false);
         if (!(hitResult instanceof BlockHitResult blockHitResult)) {
             return;
         }
 
-        Direction facing = blockHitResult.getSide();
+        Direction facing = blockHitResult.getDirection();
 
-        BlockPos.Mutable mutablePos = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
 
         switch (facing) {
             case UP, DOWN -> {
@@ -68,8 +67,8 @@ public record ExcavatorEnchantmentEffect() implements EnchantmentEntityEffect {
                             continue;
 
                         mutablePos.set(center.getX() + dx, center.getY(), center.getZ() + dz);
-                        if (!world.isAir(mutablePos) && !INCOMPATIBLE_BLOCKS.contains(world.getBlockState(mutablePos).getBlock())) {
-                            world.breakBlock(mutablePos, true, player);
+                        if (!world.isEmptyBlock(mutablePos) && !INCOMPATIBLE_BLOCKS.contains(world.getBlockState(mutablePos).getBlock())) {
+                            world.destroyBlock(mutablePos, true, player);
                         }
                     }
                 }
@@ -81,8 +80,8 @@ public record ExcavatorEnchantmentEffect() implements EnchantmentEntityEffect {
                             continue;
 
                         mutablePos.set(center.getX() + dx, center.getY() + dy, center.getZ());
-                        if (!world.isAir(mutablePos) && !INCOMPATIBLE_BLOCKS.contains(world.getBlockState(mutablePos).getBlock())) {
-                            world.breakBlock(mutablePos, true, player);
+                        if (!world.isEmptyBlock(mutablePos) && !INCOMPATIBLE_BLOCKS.contains(world.getBlockState(mutablePos).getBlock())) {
+                            world.destroyBlock(mutablePos, true, player);
                         }
                     }
                 }
@@ -94,8 +93,8 @@ public record ExcavatorEnchantmentEffect() implements EnchantmentEntityEffect {
                             continue;
 
                         mutablePos.set(center.getX(), center.getY() + dy, center.getZ() + dz);
-                        if (!world.isAir(mutablePos) && !INCOMPATIBLE_BLOCKS.contains(world.getBlockState(mutablePos).getBlock())) {
-                            world.breakBlock(mutablePos, true, player);
+                        if (!world.isEmptyBlock(mutablePos) && !INCOMPATIBLE_BLOCKS.contains(world.getBlockState(mutablePos).getBlock())) {
+                            world.destroyBlock(mutablePos, true, player);
                         }
                     }
                 }

@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 24
+  },
+  "gives": {
+    "id": "minecraft:lodestone"
+  },
+  "max_uses": 8,
+  "xp": 16,
+  "reputation_discount": 0.05
+}

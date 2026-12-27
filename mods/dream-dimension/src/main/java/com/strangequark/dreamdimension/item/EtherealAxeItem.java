@@ -1,16 +1,16 @@
 package com.strangequark.dreamdimension.item;
 
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ToolMaterial;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ToolMaterial;
 
-public class EtherealAxeItem extends AxeItem {
-    public EtherealAxeItem(ToolMaterial material, float attackDamage, float attackSpeed, Settings settings) {
-        super(material, attackDamage, attackSpeed, settings);
+public class EtherealAxeItem extends Item {
+    public EtherealAxeItem(ToolMaterial material, float attackDamage, float attackSpeed, Properties settings) {
+        super(settings.axe(material, attackDamage, attackSpeed));
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack) {
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
 }

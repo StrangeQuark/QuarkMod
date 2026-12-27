@@ -1,0 +1,17 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 12
+  },
+  "gives": {
+    "id": "minecraft:potion",
+    "components": {
+      "minecraft:potion_contents": {
+        "potion": "minecraft:long_night_vision"
+      }
+    }
+  },
+  "max_uses": 16,
+  "xp": 12,
+  "reputation_discount": 0.05
+}

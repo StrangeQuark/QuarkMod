@@ -2,16 +2,16 @@ package com.strangequark.vampirism.vampire;
 
 import com.strangequark.vampirism.entity.VampireEntity;
 import com.strangequark.vampirism.entity.VampiricBatEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.IllagerEntity;
-import net.minecraft.entity.mob.PillagerEntity;
-import net.minecraft.entity.mob.SlimeEntity;
-import net.minecraft.entity.mob.SpiderEntity;
-import net.minecraft.entity.mob.WitchEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.MerchantEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.tag.EntityTypeTags;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.illager.AbstractIllager;
+import net.minecraft.world.entity.monster.illager.Pillager;
+import net.minecraft.world.entity.monster.cubemob.Slime;
+import net.minecraft.world.entity.monster.spider.Spider;
+import net.minecraft.world.entity.monster.Witch;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
 
 public enum BloodType {
     ANIMAL(1, 4, 0.15F),
@@ -46,27 +46,27 @@ public enum BloodType {
             return null;
         }
 
-        if (entity instanceof PlayerEntity player && VampireData.isVampire(player)) {
+        if (entity instanceof Player player && VampireData.isVampire(player)) {
             return null;
         }
 
-        if (entity.getType().isIn(EntityTypeTags.UNDEAD)) {
+        if (entity.typeHolder().is(EntityTypeTags.UNDEAD)) {
             return null;
         }
 
-        if (entity instanceof WitchEntity) {
+        if (entity instanceof Witch) {
             return WITCH;
         }
 
-        if (entity instanceof PillagerEntity || entity instanceof PlayerEntity || entity instanceof MerchantEntity) {
+        if (entity instanceof Pillager || entity instanceof Player || entity instanceof AbstractVillager) {
             return HUMANOID;
         }
 
-        if (entity instanceof IllagerEntity) {
+        if (entity instanceof AbstractIllager) {
             return ILLAGER;
         }
 
-        if (entity instanceof AnimalEntity || entity instanceof SpiderEntity || entity instanceof SlimeEntity) {
+        if (entity instanceof Animal || entity instanceof Spider || entity instanceof Slime) {
             return ANIMAL;
         }
 

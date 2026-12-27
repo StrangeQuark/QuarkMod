@@ -1,79 +1,79 @@
 package com.strangequark.ancientexpansion.item;
 
 import com.strangequark.ancientexpansion.block.ModBlocks;
-import net.minecraft.advancement.criterion.Criteria;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.CampfireBlock;
-import net.minecraft.block.CandleBlock;
-import net.minecraft.block.CandleCakeBlock;
-import net.minecraft.block.FireBlock;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.CandleCakeBlock;
+import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.gameevent.GameEvent;
 
 public class AncientFlintAndSteelItem extends Item {
-    public AncientFlintAndSteelItem(Settings settings) {
+    public AncientFlintAndSteelItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ActionResult useOnBlock(ItemUsageContext context) {
-        PlayerEntity player = context.getPlayer();
-        World world = context.getWorld();
-        BlockPos pos = context.getBlockPos();
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
+        Level world = context.getLevel();
+        BlockPos pos = context.getClickedPos();
         BlockState state = world.getBlockState(pos);
 
-        if (CampfireBlock.canBeLit(state) || CandleBlock.canBeLit(state) || CandleCakeBlock.canBeLit(state)) {
+        if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
             playUseSound(world, player, pos);
-            world.setBlockState(pos, state.with(Properties.LIT, true), Block.NOTIFY_ALL);
-            world.emitGameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+            world.setBlock(pos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL);
+            world.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             damageStack(context, player);
-            return ActionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
-        BlockPos firePos = pos.offset(context.getSide());
-        if (!ModBlocks.ANCIENT_FIRE.canPlaceAt(world, firePos) && !FireBlock.canPlaceAt(world, firePos, context.getHorizontalPlayerFacing())) {
-            return ActionResult.FAIL;
+        BlockPos firePos = pos.relative(context.getClickedFace());
+        if (!ModBlocks.ANCIENT_FIRE.canPlaceAt(world, firePos) && !FireBlock.canBePlacedAt(world, firePos, context.getHorizontalDirection())) {
+            return InteractionResult.FAIL;
         }
 
         playUseSound(world, player, firePos);
         BlockState fireState = ModBlocks.ANCIENT_FIRE.getAncientFireState(world, firePos);
-        world.setBlockState(firePos, fireState, Block.NOTIFY_ALL);
-        world.emitGameEvent(player, GameEvent.BLOCK_PLACE, firePos);
+        world.setBlock(firePos, fireState, Block.UPDATE_ALL);
+        world.gameEvent(player, GameEvent.BLOCK_PLACE, firePos);
 
-        ItemStack stack = context.getStack();
-        if (player instanceof ServerPlayerEntity serverPlayer) {
-            Criteria.PLACED_BLOCK.trigger(serverPlayer, firePos, stack);
+        ItemStack stack = context.getItemInHand();
+        if (player instanceof ServerPlayer serverPlayer) {
+            CriteriaTriggers.PLACED_BLOCK.trigger(serverPlayer, firePos, stack);
         }
         damageStack(context, player);
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
-    private static void playUseSound(World world, PlayerEntity player, BlockPos pos) {
+    private static void playUseSound(Level world, Player player, BlockPos pos) {
         world.playSound(
                 player,
                 pos,
-                SoundEvents.ITEM_FLINTANDSTEEL_USE,
-                SoundCategory.BLOCKS,
+                SoundEvents.FLINTANDSTEEL_USE,
+                SoundSource.BLOCKS,
                 1.0F,
                 world.getRandom().nextFloat() * 0.4F + 0.8F
         );
     }
 
-    private static void damageStack(ItemUsageContext context, PlayerEntity player) {
+    private static void damageStack(UseOnContext context, Player player) {
         if (player != null) {
-            context.getStack().damage(1, player, LivingEntity.getSlotForHand(context.getHand()));
+            context.getItemInHand().hurtAndBreak(1, player, context.getHand().asEquipmentSlot());
         }
     }
 }

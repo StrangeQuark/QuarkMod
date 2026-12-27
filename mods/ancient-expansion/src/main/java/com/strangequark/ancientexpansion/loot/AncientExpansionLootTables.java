@@ -3,27 +3,26 @@ package com.strangequark.ancientexpansion.loot;
 import com.strangequark.ancientexpansion.enchantment.ModEnchantments;
 import com.strangequark.ancientexpansion.item.ModItems;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.loot.LootPool;
-import net.minecraft.loot.LootTable;
-import net.minecraft.loot.LootTables;
-import net.minecraft.loot.condition.RandomChanceLootCondition;
-import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.function.EnchantRandomlyLootFunction;
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntryList;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import java.util.List;
 
 public final class AncientExpansionLootTables {
-    private static final RegistryKey<LootTable> WARDEN_LOOT_TABLE = RegistryKey.of(
-            RegistryKeys.LOOT_TABLE,
-            Identifier.ofVanilla("entities/warden")
+    private static final ResourceKey<LootTable> WARDEN_LOOT_TABLE = ResourceKey.create(
+            Registries.LOOT_TABLE,
+            Identifier.withDefaultNamespace("entities/warden")
     );
 
     private AncientExpansionLootTables() {
@@ -36,11 +35,11 @@ public final class AncientExpansionLootTables {
             }
 
             if (key.equals(WARDEN_LOOT_TABLE)) {
-                tableBuilder.pool(itemDrop(ModItems.ANCIENT_FLINT_AND_STEEL, 0.5F));
-                tableBuilder.pool(itemDrop(ModItems.ANCIENT_PICKAXE, 0.1F));
-                tableBuilder.pool(itemDrop(ModItems.ANCIENT_SWORD, 0.1F));
-            } else if (key.equals(LootTables.ANCIENT_CITY_CHEST) || key.equals(LootTables.ANCIENT_CITY_ICE_BOX_CHEST)) {
-                RegistryEntryList<Enchantment> ancientEnchantments = RegistryEntryList.of(registries::getEntryOrThrow, List.of(
+                tableBuilder.withPool(itemDrop(ModItems.ANCIENT_FLINT_AND_STEEL, 0.5F));
+                tableBuilder.withPool(itemDrop(ModItems.ANCIENT_PICKAXE, 0.1F));
+                tableBuilder.withPool(itemDrop(ModItems.ANCIENT_SWORD, 0.1F));
+            } else if (key.equals(BuiltInLootTables.ANCIENT_CITY) || key.equals(BuiltInLootTables.ANCIENT_CITY_ICE_BOX)) {
+                HolderSet<Enchantment> ancientEnchantments = HolderSet.direct(registries::getOrThrow, List.of(
                         ModEnchantments.RELIC_EFFICIENCY,
                         ModEnchantments.ECHO_PROSPECTOR,
                         ModEnchantments.WORLDBREAKER,
@@ -49,19 +48,19 @@ public final class AncientExpansionLootTables {
                         ModEnchantments.TROPHY_RITE
                 ));
 
-                tableBuilder.pool(LootPool.builder()
-                        .rolls(ConstantLootNumberProvider.create(1))
-                        .conditionally(RandomChanceLootCondition.builder(0.1F))
-                        .with(ItemEntry.builder(Items.BOOK)
-                                .apply(EnchantRandomlyLootFunction.create().options(ancientEnchantments))));
+                tableBuilder.withPool(LootPool.lootPool()
+                        .setRolls(ContextIntProviders.exactly(1))
+                        .when(LootItemRandomChanceCondition.randomChance(0.1F))
+                        .add(LootItem.lootTableItem(Items.BOOK)
+                                .apply(EnchantRandomlyFunction.randomEnchantment().withOneOf(ancientEnchantments))));
             }
         });
     }
 
     private static LootPool.Builder itemDrop(Item item, float chance) {
-        return LootPool.builder()
-                .rolls(ConstantLootNumberProvider.create(1))
-                .conditionally(RandomChanceLootCondition.builder(chance))
-                .with(ItemEntry.builder(item));
+        return LootPool.lootPool()
+                .setRolls(ContextIntProviders.exactly(1))
+                .when(LootItemRandomChanceCondition.randomChance(chance))
+                .add(LootItem.lootTableItem(item));
     }
 }

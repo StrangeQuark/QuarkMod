@@ -1,17 +1,17 @@
 package com.strangequark.dreamdimension.effect;
 
 import com.strangequark.dreamdimension.DreamDimensionMod;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.effect.MobEffect;
 
 public final class ModStatusEffects {
-    public static final RegistryEntry<StatusEffect> DREAM_READINESS = Registry.registerReference(
-            Registries.STATUS_EFFECT,
-            RegistryKey.of(RegistryKeys.STATUS_EFFECT, DreamDimensionMod.id("dream_readiness")),
+    public static final Holder<MobEffect> DREAM_READINESS = Registry.registerForHolder(
+            BuiltInRegistries.MOB_EFFECT,
+            ResourceKey.create(Registries.MOB_EFFECT, DreamDimensionMod.id("dream_readiness")),
             new DreamReadinessStatusEffect()
     );
 

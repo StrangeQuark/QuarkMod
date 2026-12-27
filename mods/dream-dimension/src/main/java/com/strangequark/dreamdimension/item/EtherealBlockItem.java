@@ -1,16 +1,16 @@
 package com.strangequark.dreamdimension.item;
 
-import net.minecraft.block.Block;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 
 public class EtherealBlockItem extends BlockItem {
-    public EtherealBlockItem(Block block, Settings settings) {
+    public EtherealBlockItem(Block block, Properties settings) {
         super(block, settings);
     }
 
     @Override
-    public boolean hasGlint(ItemStack stack) {
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
 }
