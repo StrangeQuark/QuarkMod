@@ -1,56 +1,56 @@
 package com.strangequark.vampirism.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.strangequark.vampirism.entity.VampiricBatEntity;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.entity.MobEntityRenderer;
-import net.minecraft.client.render.entity.feature.EyesFeatureRenderer;
-import net.minecraft.client.render.entity.feature.FeatureRendererContext;
-import net.minecraft.client.render.entity.model.BatEntityModel;
-import net.minecraft.client.render.entity.model.EntityModelLayers;
-import net.minecraft.client.render.entity.state.BatEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.model.ambient.BatModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.client.renderer.entity.state.BatRenderState;
+import net.minecraft.resources.Identifier;
 
-public class VampiricBatEntityRenderer extends MobEntityRenderer<VampiricBatEntity, BatEntityRenderState, BatEntityModel> {
+public class VampiricBatEntityRenderer extends MobRenderer<VampiricBatEntity, BatRenderState, BatModel> {
     private static final float SCALE = 2.0F;
-    private static final RenderLayer EYES = RenderLayer.getEyes(VampiricBatEntity.EYES_TEXTURE);
+    private static final RenderType EYES = net.minecraft.client.renderer.rendertype.RenderTypes.eyes(VampiricBatEntity.EYES_TEXTURE);
 
-    public VampiricBatEntityRenderer(EntityRendererFactory.Context context) {
-        super(context, new BatEntityModel(context.getPart(EntityModelLayers.BAT)), 0.5F);
-        this.addFeature(new VampiricBatEyesFeatureRenderer(this));
+    public VampiricBatEntityRenderer(EntityRendererProvider.Context context) {
+        super(context, new BatModel(context.bakeLayer(ModelLayers.BAT)), 0.5F);
+        this.addLayer(new VampiricBatEyesFeatureRenderer(this));
     }
 
     @Override
-    public BatEntityRenderState createRenderState() {
-        return new BatEntityRenderState();
+    public BatRenderState createRenderState() {
+        return new BatRenderState();
     }
 
     @Override
-    public void updateRenderState(VampiricBatEntity entity, BatEntityRenderState state, float tickDelta) {
-        super.updateRenderState(entity, state, tickDelta);
-        state.roosting = entity.isRoosting();
-        state.flyingAnimationState.copyFrom(entity.flyingAnimationState);
-        state.roostingAnimationState.copyFrom(entity.roostingAnimationState);
+    public void extractRenderState(VampiricBatEntity entity, BatRenderState state, float tickDelta) {
+        super.extractRenderState(entity, state, tickDelta);
+        state.isResting = entity.isResting();
+        state.flyAnimationState.copyFrom(entity.flyAnimationState);
+        state.restAnimationState.copyFrom(entity.restAnimationState);
     }
 
     @Override
-    public Identifier getTexture(BatEntityRenderState state) {
+    public Identifier getTextureLocation(BatRenderState state) {
         return VampiricBatEntity.TEXTURE;
     }
 
     @Override
-    protected void scale(BatEntityRenderState state, MatrixStack matrices) {
+    protected void scale(BatRenderState state, PoseStack matrices) {
         matrices.scale(SCALE, SCALE, SCALE);
     }
 
-    private static class VampiricBatEyesFeatureRenderer extends EyesFeatureRenderer<BatEntityRenderState, BatEntityModel> {
-        private VampiricBatEyesFeatureRenderer(FeatureRendererContext<BatEntityRenderState, BatEntityModel> context) {
+    private static class VampiricBatEyesFeatureRenderer extends EyesLayer<BatRenderState, BatModel> {
+        private VampiricBatEyesFeatureRenderer(RenderLayerParent<BatRenderState, BatModel> context) {
             super(context);
         }
 
         @Override
-        public RenderLayer getEyesTexture() {
+        public RenderType renderType() {
             return EYES;
         }
     }

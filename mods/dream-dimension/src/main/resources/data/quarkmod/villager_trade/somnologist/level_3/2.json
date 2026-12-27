@@ -1,0 +1,17 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 13
+  },
+  "gives": {
+    "id": "minecraft:potion",
+    "components": {
+      "minecraft:potion_contents": {
+        "potion": "minecraft:long_slow_falling"
+      }
+    }
+  },
+  "max_uses": 16,
+  "xp": 12,
+  "reputation_discount": 0.05
+}

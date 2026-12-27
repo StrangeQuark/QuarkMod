@@ -1,21 +1,20 @@
 package com.strangequark.vampirism.block;
 
 import com.strangequark.vampirism.VampirismMod;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.BedItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.Identifier;
-
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -28,36 +27,36 @@ public final class ModBlocks {
     }
 
     public static void registerModBlocks() {
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> COFFINS.values().forEach(entries::add));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> COFFINS.values().forEach(entries::accept));
     }
 
     public static boolean isCoffin(BlockState state) {
         return state.getBlock() instanceof CoffinBlock;
     }
 
-    private static AbstractBlock.Settings coffinSettings() {
-        return AbstractBlock.Settings.copy(Blocks.BLACK_BED)
+    private static BlockBehaviour.Properties coffinSettings() {
+        return BlockBehaviour.Properties.ofFullCopy(Blocks.BED.pick(DyeColor.BLACK))
                 .strength(1.2F)
-                .nonOpaque();
+                .noOcclusion();
     }
 
     private static Map<DyeColor, Block> registerCoffins() {
         EnumMap<DyeColor, Block> coffins = new EnumMap<>(DyeColor.class);
         for (DyeColor color : DyeColor.values()) {
-            coffins.put(color, register(color.asString() + "_coffin", settings -> new CoffinBlock(color, settings), coffinSettings()));
+            coffins.put(color, register(color.getSerializedName() + "_coffin", settings -> new CoffinBlock(color, settings), coffinSettings()));
         }
 
         return Collections.unmodifiableMap(coffins);
     }
 
-    private static Block register(String name, Function<AbstractBlock.Settings, Block> factory, AbstractBlock.Settings settings) {
+    private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties settings) {
         Identifier id = VampirismMod.id(name);
-        RegistryKey<Block> blockKey = RegistryKey.of(RegistryKeys.BLOCK, id);
-        Block block = Registry.register(Registries.BLOCK, blockKey, factory.apply(settings.registryKey(blockKey)));
+        ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, id);
+        Block block = Registry.register(BuiltInRegistries.BLOCK, blockKey, factory.apply(settings.setId(blockKey)));
 
-        RegistryKey<Item> itemKey = RegistryKey.of(RegistryKeys.ITEM, id);
-        Item.Settings itemSettings = new Item.Settings().registryKey(itemKey).useBlockPrefixedTranslationKey();
-        Registry.register(Registries.ITEM, itemKey, new BedItem(block, itemSettings));
+        ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
+        Item.Properties itemSettings = new Item.Properties().setId(itemKey).useBlockDescriptionPrefix().stacksTo(1);
+        Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, itemSettings));
 
         return block;
     }

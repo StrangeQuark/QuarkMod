@@ -1,50 +1,41 @@
 package com.strangequark.vampirism.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.strangequark.vampirism.VampirismMod;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.feature.FeatureRenderer;
-import net.minecraft.client.render.entity.feature.FeatureRendererContext;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 
-public class VampirePlayerEyesFeatureRenderer extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
-    private static final Identifier TEXTURE = VampirismMod.id("textures/entity/player_vampire_eyes.png");
-    private static final RenderLayer EYES = RenderLayer.getEyes(TEXTURE);
+public class VampirePlayerEyesFeatureRenderer extends RenderLayer<AvatarRenderState, PlayerModel> {
+    private static final RenderType EYES = RenderTypes.eyes(VampirismMod.id("textures/entity/player_vampire_eyes.png"));
 
-    public VampirePlayerEyesFeatureRenderer(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
+    private final ModelPart eyes;
+
+    public VampirePlayerEyesFeatureRenderer(RenderLayerParent<AvatarRenderState, PlayerModel> context, ModelPart root) {
         super(context);
+        this.eyes = root.getChild("head");
+        this.eyes.loadPose(PartPose.ZERO);
+        this.eyes.getChild("hat").visible = false;
     }
 
     @Override
-    public void render(
-            MatrixStack matrices,
-            VertexConsumerProvider vertexConsumers,
-            int light,
-            PlayerEntityRenderState state,
-            float limbAngle,
-            float limbDistance
-    ) {
-        if (!((VampirePlayerRenderState) state).quarkmod_vampirism$isVampire() || state.invisible) {
+    public void submit(PoseStack matrices, SubmitNodeCollector collector, int light,
+                       AvatarRenderState state, float limbAngle, float limbDistance) {
+        if (!((VampirePlayerRenderState) state).quarkmod_vampirism$isVampire() || state.isInvisible) {
             return;
         }
 
-        PlayerEntityModel model = this.getContextModel();
-        boolean hatVisible = model.hat.visible;
-        model.hat.visible = false;
-
-        matrices.push();
-        try {
-            VertexConsumer vertexConsumer = vertexConsumers.getBuffer(EYES);
-            model.head.render(matrices, vertexConsumer, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
-        } finally {
-            matrices.pop();
-            model.hat.visible = hatVisible;
-        }
+        matrices.pushPose();
+        this.getParentModel().head.translateAndRotate(matrices);
+        collector.submitModelPart(this.eyes, matrices, EYES, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
+        matrices.popPose();
     }
 }

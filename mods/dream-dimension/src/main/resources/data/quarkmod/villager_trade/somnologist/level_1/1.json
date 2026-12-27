@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:phantom_membrane",
+    "count": 3
+  },
+  "gives": {
+    "id": "minecraft:emerald"
+  },
+  "max_uses": 32,
+  "xp": 2,
+  "reputation_discount": 0.05
+}

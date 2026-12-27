@@ -3,12 +3,12 @@ package com.strangequark.vampirism.mixin.client;
 import com.strangequark.vampirism.client.BatFormPlayerRenderState;
 import com.strangequark.vampirism.client.FeedingPlayerRenderState;
 import com.strangequark.vampirism.client.VampirePlayerRenderState;
-import net.minecraft.client.render.entity.state.BatEntityRenderState;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.client.renderer.entity.state.BatRenderState;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin(PlayerEntityRenderState.class)
+@Mixin(AvatarRenderState.class)
 public abstract class PlayerEntityRenderStateBatFormMixin implements BatFormPlayerRenderState, FeedingPlayerRenderState, VampirePlayerRenderState {
     @Unique
     private boolean quarkmod_vampirism$batForm;
@@ -23,7 +23,7 @@ public abstract class PlayerEntityRenderStateBatFormMixin implements BatFormPlay
     private boolean quarkmod_vampirism$siphoningBlood;
 
     @Unique
-    private final BatEntityRenderState quarkmod_vampirism$batRenderState = new BatEntityRenderState();
+    private final BatRenderState quarkmod_vampirism$batRenderState = new BatRenderState();
 
     @Override
     public boolean quarkmod_vampirism$isBatForm() {
@@ -36,7 +36,7 @@ public abstract class PlayerEntityRenderStateBatFormMixin implements BatFormPlay
     }
 
     @Override
-    public BatEntityRenderState quarkmod_vampirism$getBatRenderState() {
+    public BatRenderState quarkmod_vampirism$getBatRenderState() {
         return this.quarkmod_vampirism$batRenderState;
     }
 

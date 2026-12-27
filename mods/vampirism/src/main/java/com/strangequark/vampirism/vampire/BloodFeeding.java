@@ -5,21 +5,20 @@ import com.strangequark.vampirism.item.BloodSiphonItem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.passive.MerchantEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.world.World;
-
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -38,85 +37,85 @@ public final class BloodFeeding {
     public static void register() {
         UseItemCallback.EVENT.register(BloodFeeding::preventVampireFoodUse);
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> handleEntityUse(player, world, hand, entity));
-        ServerTickEvents.END_WORLD_TICK.register(BloodFeeding::tickWorld);
+        ServerTickEvents.END_LEVEL_TICK.register(BloodFeeding::tickWorld);
     }
 
-    private static ActionResult preventVampireFoodUse(PlayerEntity player, World world, Hand hand) {
-        ItemStack stack = player.getStackInHand(hand);
+    private static InteractionResult preventVampireFoodUse(Player player, Level world, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
         if (VampireData.isVampire(player) && isBlockedVampireFood(stack)) {
-            return ActionResult.FAIL;
+            return InteractionResult.FAIL;
         }
 
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     }
 
     private static boolean isBlockedVampireFood(ItemStack stack) {
-        return stack.contains(DataComponentTypes.FOOD) && !stack.isOf(Items.GOLDEN_APPLE);
+        return stack.has(DataComponents.FOOD) && !stack.is(Items.GOLDEN_APPLE);
     }
 
-    private static ActionResult handleEntityUse(PlayerEntity player, World world, Hand hand, Entity entity) {
+    private static InteractionResult handleEntityUse(Player player, Level world, InteractionHand hand, Entity entity) {
         if (!(entity instanceof LivingEntity target) || player.isSpectator()) {
-            return ActionResult.PASS;
+            return InteractionResult.PASS;
         }
 
-        ItemStack stack = player.getStackInHand(hand);
+        ItemStack stack = player.getItemInHand(hand);
         if (BloodSiphonItem.isSiphon(stack)) {
-            if (world.isClient) {
+            if (world.isClientSide()) {
                 if (canSiphonTarget(player, target)) {
                     BloodDrainClientState.suppressNextSwing();
-                    return ActionResult.SUCCESS;
+                    return InteractionResult.SUCCESS;
                 }
 
-                return ActionResult.PASS;
+                return InteractionResult.PASS;
             }
 
-            return player instanceof ServerPlayerEntity serverPlayer
+            return player instanceof ServerPlayer serverPlayer
                     ? BloodSiphonItem.trySiphon(serverPlayer, target)
-                    : ActionResult.PASS;
+                    : InteractionResult.PASS;
         }
 
         if (stack.isEmpty() && canDirectFeedTarget(player, target)) {
-            if (world.isClient) {
+            if (world.isClientSide()) {
                 BloodDrainClientState.suppressNextSwing();
-                return ActionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
 
-            if (player instanceof ServerPlayerEntity serverPlayer) {
+            if (player instanceof ServerPlayer serverPlayer) {
                 startFeeding(serverPlayer, target);
-                return ActionResult.SUCCESS_SERVER;
+                return InteractionResult.SUCCESS_SERVER;
             }
         }
 
         if (shouldBlockVampireMerchantInteraction(player, target)) {
-            return ActionResult.FAIL;
+            return InteractionResult.FAIL;
         }
 
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     }
 
-    private static void startFeeding(ServerPlayerEntity player, LivingEntity target) {
-        if (FEEDING_SESSIONS.containsKey(player.getUuid())) {
+    private static void startFeeding(ServerPlayer player, LivingEntity target) {
+        if (FEEDING_SESSIONS.containsKey(player.getUUID())) {
             return;
         }
 
-        FEEDING_SESSIONS.put(player.getUuid(), new FeedingSession(target.getUuid()));
+        FEEDING_SESSIONS.put(player.getUUID(), new FeedingSession(target.getUUID()));
         VampireData.setDirectFeeding(player, true);
     }
 
-    public static void startSiphonPose(ServerPlayerEntity player) {
-        SIPHON_POSES.put(player.getUuid(), SIPHON_POSE_TICKS);
+    public static void startSiphonPose(ServerPlayer player) {
+        SIPHON_POSES.put(player.getUUID(), SIPHON_POSE_TICKS);
         VampireData.setSiphoningBlood(player, true);
     }
 
-    private static void tickWorld(ServerWorld world) {
-        for (ServerPlayerEntity player : world.getPlayers()) {
+    private static void tickWorld(ServerLevel world) {
+        for (ServerPlayer player : world.players()) {
             if (VampireData.isVampire(player)) {
                 BloodThirst.tickVampire(player);
             }
 
-            FeedingSession session = FEEDING_SESSIONS.get(player.getUuid());
+            FeedingSession session = FEEDING_SESSIONS.get(player.getUUID());
             if (session != null && !tickFeedingSession(world, player, session)) {
-                FEEDING_SESSIONS.remove(player.getUuid());
+                FEEDING_SESSIONS.remove(player.getUUID());
                 VampireData.setDirectFeeding(player, false);
             } else if (session == null && VampireData.isDirectFeeding(player)) {
                 VampireData.setDirectFeeding(player, false);
@@ -126,8 +125,8 @@ public final class BloodFeeding {
         }
     }
 
-    private static void tickSiphonPose(ServerPlayerEntity player) {
-        Integer ticksLeft = SIPHON_POSES.get(player.getUuid());
+    private static void tickSiphonPose(ServerPlayer player) {
+        Integer ticksLeft = SIPHON_POSES.get(player.getUUID());
         if (ticksLeft == null) {
             if (VampireData.isSiphoningBlood(player)) {
                 VampireData.setSiphoningBlood(player, false);
@@ -136,15 +135,15 @@ public final class BloodFeeding {
         }
 
         if (ticksLeft <= 1 || !player.isAlive() || player.isSpectator() || VampireData.isBatForm(player)) {
-            SIPHON_POSES.remove(player.getUuid());
+            SIPHON_POSES.remove(player.getUUID());
             VampireData.setSiphoningBlood(player, false);
             return;
         }
 
-        SIPHON_POSES.put(player.getUuid(), ticksLeft - 1);
+        SIPHON_POSES.put(player.getUUID(), ticksLeft - 1);
     }
 
-    private static boolean tickFeedingSession(ServerWorld world, ServerPlayerEntity player, FeedingSession session) {
+    private static boolean tickFeedingSession(ServerLevel world, ServerPlayer player, FeedingSession session) {
         if (session.isComplete() || !VampireData.isVampire(player) || !player.isAlive() || player.isSpectator()) {
             return false;
         }
@@ -154,7 +153,7 @@ public final class BloodFeeding {
             return false;
         }
 
-        if (player.squaredDistanceTo(target) > MAX_FEED_DISTANCE_SQUARED || BloodThirst.isFull(player)) {
+        if (player.distanceToSqr(target) > MAX_FEED_DISTANCE_SQUARED || BloodThirst.isFull(player)) {
             return false;
         }
 
@@ -166,24 +165,24 @@ public final class BloodFeeding {
         return !session.isComplete() && target.isAlive() && !BloodThirst.isFull(player);
     }
 
-    private static boolean drinkFromTarget(ServerWorld world, ServerPlayerEntity player, LivingEntity target) {
+    private static boolean drinkFromTarget(ServerLevel world, ServerPlayer player, LivingEntity target) {
         BloodType bloodType = BloodType.fromEntity(target);
         int targetWholeHealth = (int) target.getHealth();
         if (targetWholeHealth <= 0) {
             return false;
         }
 
-        int amount = Math.min(bloodType.directDrinkAmount(), BloodThirst.MAX_BLOOD - player.getHungerManager().getFoodLevel());
+        int amount = Math.min(bloodType.directDrinkAmount(), BloodThirst.MAX_BLOOD - player.getFoodData().getFoodLevel());
         amount = Math.min(amount, targetWholeHealth);
         if (amount <= 0) {
             return false;
         }
 
-        target.timeUntilRegen = 0;
+        target.setInvulnerableTime(0);
         target.hurtTime = 0;
-        boolean damaged = target instanceof ServerPlayerEntity targetPlayer
-                ? targetPlayer.damage(world, world.getDamageSources().playerAttack(player), amount)
-                : target.damage(world, world.getDamageSources().generic(), amount);
+        boolean damaged = target instanceof ServerPlayer targetPlayer
+                ? targetPlayer.hurtServer(world, world.damageSources().playerAttack(player), amount)
+                : target.hurtServer(world, world.damageSources().generic(), amount);
         if (!damaged) {
             return false;
         }
@@ -195,8 +194,8 @@ public final class BloodFeeding {
                 player.getX(),
                 player.getY(),
                 player.getZ(),
-                SoundEvents.ITEM_HONEY_BOTTLE_DRINK,
-                SoundCategory.PLAYERS,
+                SoundEvents.HONEY_DRINK,
+                SoundSource.PLAYERS,
                 0.45F,
                 0.8F
         );
@@ -204,8 +203,8 @@ public final class BloodFeeding {
         return true;
     }
 
-    private static boolean canDirectFeed(PlayerEntity player, LivingEntity target) {
-        return player instanceof ServerPlayerEntity
+    private static boolean canDirectFeed(Player player, LivingEntity target) {
+        return player instanceof ServerPlayer
                 && VampireData.isVampire(player)
                 && !VampireData.isBatForm(player)
                 && !player.isCreative()
@@ -214,21 +213,21 @@ public final class BloodFeeding {
                 && canDirectFeedTarget(player, target);
     }
 
-    public static boolean canSiphon(PlayerEntity player, LivingEntity target) {
-        return player instanceof ServerPlayerEntity
+    public static boolean canSiphon(Player player, LivingEntity target) {
+        return player instanceof ServerPlayer
                 && !VampireData.isBatForm(player)
                 && !player.isSpectator()
                 && canSiphonTarget(player, target);
     }
 
-    private static boolean canSiphonTarget(PlayerEntity player, LivingEntity target) {
+    private static boolean canSiphonTarget(Player player, LivingEntity target) {
         return !player.isSpectator()
                 && !VampireData.isBatForm(player)
-                && !(target instanceof PlayerEntity)
+                && !(target instanceof Player)
                 && (canFeedFromTarget(player, target) || target instanceof VampireEntity);
     }
 
-    private static boolean canDirectFeedTarget(PlayerEntity player, LivingEntity target) {
+    private static boolean canDirectFeedTarget(Player player, LivingEntity target) {
         return VampireData.isVampire(player)
                 && !VampireData.isBatForm(player)
                 && !player.isCreative()
@@ -238,11 +237,11 @@ public final class BloodFeeding {
                 && canFeedFromTarget(player, target);
     }
 
-    private static boolean shouldBlockVampireMerchantInteraction(PlayerEntity player, LivingEntity target) {
-        return VampireData.isVampire(player) && target instanceof MerchantEntity;
+    private static boolean shouldBlockVampireMerchantInteraction(Player player, LivingEntity target) {
+        return VampireData.isVampire(player) && target instanceof AbstractVillager;
     }
 
-    private static boolean canFeedFromTarget(PlayerEntity player, LivingEntity target) {
+    private static boolean canFeedFromTarget(Player player, LivingEntity target) {
         return target != player
                 && target.isAlive()
                 && BloodType.fromEntity(target) != null;

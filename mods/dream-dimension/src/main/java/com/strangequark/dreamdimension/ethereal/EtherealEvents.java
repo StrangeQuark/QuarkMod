@@ -8,33 +8,33 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.minecraft.block.BlockState;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.AbstractSkeletonEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.registry.tag.DamageTypeTags;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.TypeFilter;
-import net.minecraft.world.World;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTypeTest;
 
 public final class EtherealEvents {
     private static final String ETHEREAL_MOB_TAG = "quarkmod.ethereal";
@@ -62,29 +62,29 @@ public final class EtherealEvents {
         ServerEntityEvents.ENTITY_LOAD.register(EtherealEvents::maybeMarkDreamMob);
         ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, conversionContext) -> {
             if (isEtherealEntity(previous)) {
-                converted.addCommandTag(ETHEREAL_MOB_TAG);
-                converted.addCommandTag(ETHEREAL_ROLL_TAG);
+                converted.addTag(ETHEREAL_MOB_TAG);
+                converted.addTag(ETHEREAL_ROLL_TAG);
                 setupEtherealMob(converted);
                 return;
             }
-            maybeMarkDreamMob(converted, converted.getWorld());
+            maybeMarkDreamMob(converted, converted.level());
         });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(EtherealEvents::allowEtherealDamage);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(EtherealEvents::applyEtherealOnHit);
         ServerLivingEntityEvents.AFTER_DEATH.register(EtherealEvents::dropEtherealSkeletonLoot);
-        ServerTickEvents.END_WORLD_TICK.register(EtherealEvents::tickEtherealAuras);
+        ServerTickEvents.END_LEVEL_TICK.register(EtherealEvents::tickEtherealAuras);
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             if (player.isCreative()) {
                 return true;
             }
 
-            ItemStack tool = player.getMainHandStack();
+            ItemStack tool = player.getMainHandItem();
             return canBreakEtherealBlock(state, tool);
         });
     }
 
     public static boolean isEtherealDamageSource(DamageSource source) {
-        return isEtherealEntity(source.getAttacker()) || isEtherealEntity(source.getSource()) || isEtherealProjectile(source.getSource());
+        return isEtherealEntity(source.getEntity()) || isEtherealEntity(source.getDirectEntity()) || isEtherealProjectile(source.getDirectEntity());
     }
 
     public static void markEtherealProjectile(Entity projectile) {
@@ -92,11 +92,11 @@ public final class EtherealEvents {
             return;
         }
 
-        projectile.addCommandTag(ETHEREAL_PROJECTILE_TAG);
-        NbtComponent existingData = projectile.get(DataComponentTypes.CUSTOM_DATA);
-        NbtCompound nbt = existingData == null ? new NbtCompound() : existingData.copyNbt();
+        projectile.addTag(ETHEREAL_PROJECTILE_TAG);
+        CustomData existingData = projectile.get(DataComponents.CUSTOM_DATA);
+        CompoundTag nbt = existingData == null ? new CompoundTag() : existingData.copyTag();
         nbt.putBoolean(ETHEREAL_NBT_KEY, true);
-        projectile.setComponent(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
+        projectile.setComponent(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
     }
 
     public static boolean isEtherealEntity(Entity entity) {
@@ -108,16 +108,16 @@ public final class EtherealEvents {
             return true;
         }
 
-        if (entity.getCommandTags().contains(ETHEREAL_MOB_TAG)) {
+        if (entity.entityTags().contains(ETHEREAL_MOB_TAG)) {
             return true;
         }
 
-        NbtComponent customData = entity.get(DataComponentTypes.CUSTOM_DATA);
-        if (customData != null && customData.copyNbt().getBoolean(ETHEREAL_NBT_KEY, false)) {
+        CustomData customData = entity.get(DataComponents.CUSTOM_DATA);
+        if (customData != null && customData.copyTag().getBooleanOr(ETHEREAL_NBT_KEY, false)) {
             return true;
         }
 
-        Text customName = entity.getCustomName();
+        Component customName = entity.getCustomName();
         return customName != null && customName.getString().startsWith(ETHEREAL_NAME_PREFIX);
     }
 
@@ -126,16 +126,16 @@ public final class EtherealEvents {
             return false;
         }
 
-        if (entity.getCommandTags().contains(ETHEREAL_PROJECTILE_TAG)) {
+        if (entity.entityTags().contains(ETHEREAL_PROJECTILE_TAG)) {
             return true;
         }
 
-        NbtComponent customData = entity.get(DataComponentTypes.CUSTOM_DATA);
-        return customData != null && customData.copyNbt().getBoolean(ETHEREAL_NBT_KEY, false);
+        CustomData customData = entity.get(DataComponents.CUSTOM_DATA);
+        return customData != null && customData.copyTag().getBooleanOr(ETHEREAL_NBT_KEY, false);
     }
 
-    private static void maybeMarkDreamMob(Entity entity, World world) {
-        if (!isDreamWorld(world) || !(entity instanceof MobEntity mob) || entity instanceof VillagerEntity) {
+    private static void maybeMarkDreamMob(Entity entity, Level world) {
+        if (!isDreamWorld(world) || !(entity instanceof Mob mob) || entity instanceof Villager) {
             return;
         }
 
@@ -144,75 +144,75 @@ public final class EtherealEvents {
             return;
         }
 
-        if (mob.getCommandTags().contains(ETHEREAL_ROLL_TAG)) {
+        if (mob.entityTags().contains(ETHEREAL_ROLL_TAG)) {
             return;
         }
 
-        mob.addCommandTag(ETHEREAL_ROLL_TAG);
+        mob.addTag(ETHEREAL_ROLL_TAG);
         if (mob.getRandom().nextDouble() >= ETHEREAL_SPAWN_CHANCE) {
             return;
         }
 
-        mob.addCommandTag(ETHEREAL_MOB_TAG);
+        mob.addTag(ETHEREAL_MOB_TAG);
         setupEtherealMob(mob);
     }
 
-    private static void setupEtherealMob(MobEntity mob) {
+    private static void setupEtherealMob(Mob mob) {
         boolean gainedHealth = addModifierIfMissing(
                 mob,
-                EntityAttributes.MAX_HEALTH,
+                Attributes.MAX_HEALTH,
                 ETHEREAL_HEALTH_MODIFIER,
                 0.75D
         );
-        addModifierIfMissing(mob, EntityAttributes.MOVEMENT_SPEED, ETHEREAL_SPEED_MODIFIER, 0.15D);
-        addModifierIfMissing(mob, EntityAttributes.ATTACK_DAMAGE, ETHEREAL_DAMAGE_MODIFIER, 0.35D);
-        addModifierIfMissing(mob, EntityAttributes.FOLLOW_RANGE, ETHEREAL_FOLLOW_RANGE_MODIFIER, 0.35D);
-        boolean gainedScale = addModifierIfMissing(mob, EntityAttributes.SCALE, ETHEREAL_SCALE_MODIFIER, 0.12D);
+        addModifierIfMissing(mob, Attributes.MOVEMENT_SPEED, ETHEREAL_SPEED_MODIFIER, 0.15D);
+        addModifierIfMissing(mob, Attributes.ATTACK_DAMAGE, ETHEREAL_DAMAGE_MODIFIER, 0.35D);
+        addModifierIfMissing(mob, Attributes.FOLLOW_RANGE, ETHEREAL_FOLLOW_RANGE_MODIFIER, 0.35D);
+        boolean gainedScale = addModifierIfMissing(mob, Attributes.SCALE, ETHEREAL_SCALE_MODIFIER, 0.12D);
 
         if (gainedHealth) {
             mob.setHealth(mob.getMaxHealth());
         }
 
         if (gainedScale) {
-            mob.calculateDimensions();
+            mob.refreshDimensions();
         }
 
         applyEtherealNbtData(mob);
         if (mob instanceof EtherealEntityAccess access) {
             access.quarkmod$setEtherealVariant(true);
         }
-        mob.removeStatusEffect(StatusEffects.GLOWING);
-        mob.setGlowing(false);
+        mob.removeEffect(MobEffects.GLOWING);
+        mob.setGlowingTag(false);
         if (mob.getCustomName() == null) {
-            mob.setCustomName(Text.literal(ETHEREAL_NAME_PREFIX).append(mob.getType().getName()));
+            mob.setCustomName(Component.literal(ETHEREAL_NAME_PREFIX).append(mob.getType().getDescription()));
             mob.setCustomNameVisible(false);
         }
     }
 
-    private static void applyEtherealNbtData(MobEntity mob) {
-        NbtComponent existingData = mob.get(DataComponentTypes.CUSTOM_DATA);
-        NbtCompound nbt = existingData == null ? new NbtCompound() : existingData.copyNbt();
+    private static void applyEtherealNbtData(Mob mob) {
+        CustomData existingData = mob.get(DataComponents.CUSTOM_DATA);
+        CompoundTag nbt = existingData == null ? new CompoundTag() : existingData.copyTag();
         nbt.putBoolean(ETHEREAL_NBT_KEY, true);
-        nbt.putString(ETHEREAL_BASE_TYPE_NBT_KEY, EntityType.getId(mob.getType()).toString());
-        nbt.putInt(ETHEREAL_VARIANT_NBT_KEY, Math.floorMod(mob.getUuid().hashCode(), 4));
-        mob.setComponent(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
+        nbt.putString(ETHEREAL_BASE_TYPE_NBT_KEY, EntityType.getKey(mob.getType()).toString());
+        nbt.putInt(ETHEREAL_VARIANT_NBT_KEY, Math.floorMod(mob.getUUID().hashCode(), 4));
+        mob.setComponent(DataComponents.CUSTOM_DATA, CustomData.of(nbt));
     }
 
     private static boolean addModifierIfMissing(
-            MobEntity mob,
-            RegistryEntry<EntityAttribute> attribute,
+            Mob mob,
+            Holder<Attribute> attribute,
             Identifier id,
             double value
     ) {
-        EntityAttributeInstance attributeInstance = mob.getAttributeInstance(attribute);
+        AttributeInstance attributeInstance = mob.getAttribute(attribute);
         if (attributeInstance == null || attributeInstance.hasModifier(id)) {
             return false;
         }
 
-        attributeInstance.addPersistentModifier(new EntityAttributeModifier(
+        attributeInstance.addPermanentModifier(new AttributeModifier(
                 id,
                 value,
-                EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
         ));
         return true;
     }
@@ -222,15 +222,15 @@ public final class EtherealEvents {
             return true;
         }
 
-        if (source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return true;
         }
 
-        if (isEtherealProjectile(source.getSource())) {
+        if (isEtherealProjectile(source.getDirectEntity())) {
             return true;
         }
 
-        ItemStack weapon = source.getWeaponStack();
+        ItemStack weapon = source.getWeaponItem();
         return ModItems.isEtherealWeaponOrTool(weapon);
     }
 
@@ -245,50 +245,50 @@ public final class EtherealEvents {
             return;
         }
 
-        Entity attacker = source.getAttacker();
-        entity.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 60, 0, false, true, true), attacker);
-        entity.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 120, 1, false, true, true), attacker);
+        Entity attacker = source.getEntity();
+        entity.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, true, true), attacker);
+        entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, 1, false, true, true), attacker);
     }
 
     private static void dropEtherealSkeletonLoot(LivingEntity entity, DamageSource source) {
-        if (!(entity instanceof AbstractSkeletonEntity skeleton) || !isEtherealEntity(entity) || !(entity.getWorld() instanceof ServerWorld world)) {
+        if (!(entity instanceof AbstractSkeleton skeleton) || !isEtherealEntity(entity) || !(entity.level() instanceof ServerLevel world)) {
             return;
         }
 
         if (skeleton.getRandom().nextFloat() < ETHEREAL_SKELETON_BOW_DROP_CHANCE) {
             ItemStack bow = new ItemStack(ModItems.ETHEREAL_BOW);
-            bow.setDamage(skeleton.getRandom().nextBetween(0, bow.getMaxDamage() / 2));
-            skeleton.dropStack(world, bow);
+            bow.setDamageValue(skeleton.getRandom().nextIntBetweenInclusive(0, bow.getMaxDamage() / 2));
+            skeleton.spawnAtLocation(world, bow);
         }
 
         if (skeleton.getRandom().nextFloat() < ETHEREAL_SKELETON_ARROW_DROP_CHANCE) {
-            skeleton.dropStack(world, new ItemStack(ModItems.ETHEREAL_ARROW, skeleton.getRandom().nextBetween(2, 6)));
+            skeleton.spawnAtLocation(world, new ItemStack(ModItems.ETHEREAL_ARROW, skeleton.getRandom().nextIntBetweenInclusive(2, 6)));
         }
     }
 
-    private static void tickEtherealAuras(ServerWorld world) {
-        if (!isDreamWorld(world) || world.getTime() % ETHEREAL_AURA_INTERVAL_TICKS != 0L) {
+    private static void tickEtherealAuras(ServerLevel world) {
+        if (!isDreamWorld(world) || world.getGameTime() % ETHEREAL_AURA_INTERVAL_TICKS != 0L) {
             return;
         }
 
-        for (MobEntity mob : world.getEntitiesByType(
-                TypeFilter.instanceOf(MobEntity.class),
+        for (Mob mob : world.getEntities(
+                EntityTypeTest.forClass(Mob.class),
                 mob -> mob.isAlive() && isEtherealEntity(mob)
         )) {
             LivingEntity target = mob.getTarget();
             if (target == null
                     || !target.isAlive()
                     || isEtherealEntity(target)
-                    || mob.squaredDistanceTo(target) > ETHEREAL_AURA_RANGE_SQUARED) {
+                    || mob.distanceToSqr(target) > ETHEREAL_AURA_RANGE_SQUARED) {
                 continue;
             }
 
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 100, 0, false, true, true), mob);
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION, 30, 0, false, true, true), mob);
-            world.spawnParticles(
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0, false, true, true), mob);
+            target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 30, 0, false, true, true), mob);
+            world.sendParticles(
                     ParticleTypes.END_ROD,
                     target.getX(),
-                    target.getY() + target.getHeight() * 0.5D,
+                    target.getY() + target.getBbHeight() * 0.5D,
                     target.getZ(),
                     14,
                     0.35D,
@@ -296,18 +296,18 @@ public final class EtherealEvents {
                     0.35D,
                     0.015D
             );
-            mob.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 0.6F, 1.5F);
+            mob.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.6F, 1.5F);
         }
     }
 
     private static boolean canBreakEtherealBlock(BlockState state, ItemStack tool) {
-        if (state.isIn(ModBlocks.ETHEREAL_PICKAXE_MINEABLE) && !ModItems.isEtherealPickaxe(tool)) {
+        if (state.is(ModBlocks.ETHEREAL_PICKAXE_MINEABLE) && !ModItems.isEtherealPickaxe(tool)) {
             return false;
         }
-        return !state.isIn(ModBlocks.ETHEREAL_AXE_MINEABLE) || ModItems.isEtherealAxe(tool);
+        return !state.is(ModBlocks.ETHEREAL_AXE_MINEABLE) || ModItems.isEtherealAxe(tool);
     }
 
-    private static boolean isDreamWorld(World world) {
-        return world instanceof ServerWorld && world.getRegistryKey().equals(DreamDimensionEvents.DREAM_WORLD);
+    private static boolean isDreamWorld(Level world) {
+        return world instanceof ServerLevel && world.dimension().equals(DreamDimensionEvents.DREAM_WORLD);
     }
 }

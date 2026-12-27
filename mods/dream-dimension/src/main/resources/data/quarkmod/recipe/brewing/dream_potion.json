@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:brewing",
+  "input": {
+    "item": "minecraft:potion",
+    "potion_contents": {
+      "potions": "quarkmod:restless_potion"
+    }
+  },
+  "reagent": {
+    "item": "minecraft:phantom_membrane"
+  },
+  "output": {
+    "id": "minecraft:potion",
+    "components": {
+      "minecraft:potion_contents": {
+        "potion": "quarkmod:dream_potion"
+      }
+    }
+  }
+}

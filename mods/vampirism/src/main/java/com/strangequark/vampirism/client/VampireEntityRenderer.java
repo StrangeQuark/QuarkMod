@@ -1,41 +1,44 @@
 package com.strangequark.vampirism.client;
 
 import com.strangequark.vampirism.entity.VampireEntity;
-import net.minecraft.client.render.entity.BipedEntityRenderer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.entity.model.EntityModelLayers;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.SkinTextures;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.resources.Identifier;
 
-public class VampireEntityRenderer extends BipedEntityRenderer<VampireEntity, PlayerEntityRenderState, PlayerEntityModel> {
-    public VampireEntityRenderer(EntityRendererFactory.Context context) {
-        super(context, new PlayerEntityModel(context.getPart(EntityModelLayers.PLAYER), false), 0.5F);
-        this.addFeature(new VampirePlayerEyesFeatureRenderer(this));
+public class VampireEntityRenderer extends HumanoidMobRenderer<VampireEntity, AvatarRenderState, PlayerModel> {
+    public VampireEntityRenderer(EntityRendererProvider.Context context) {
+        super(context, new PlayerModel(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+        this.addLayer(new VampirePlayerEyesFeatureRenderer(this, context.bakeLayer(ModelLayers.PLAYER)));
     }
 
     @Override
-    public PlayerEntityRenderState createRenderState() {
-        return new PlayerEntityRenderState();
+    public AvatarRenderState createRenderState() {
+        return new AvatarRenderState();
     }
 
     @Override
-    public void updateRenderState(VampireEntity entity, PlayerEntityRenderState state, float tickDelta) {
-        super.updateRenderState(entity, state, tickDelta);
-        state.skinTextures = new SkinTextures(entity.getSkinTexture(), "", null, null, SkinTextures.Model.WIDE, true);
-        state.hatVisible = true;
-        state.jacketVisible = true;
-        state.leftPantsLegVisible = true;
-        state.rightPantsLegVisible = true;
-        state.leftSleeveVisible = true;
-        state.rightSleeveVisible = true;
-        state.capeVisible = false;
+    public void extractRenderState(VampireEntity entity, AvatarRenderState state, float tickDelta) {
+        super.extractRenderState(entity, state, tickDelta);
+        state.skin = new PlayerSkin(new ClientAsset.ResourceTexture(entity.getSkinTexture(), entity.getSkinTexture()),
+                null, null, PlayerModelType.WIDE, true);
+        state.showHat = true;
+        state.showJacket = true;
+        state.showLeftPants = true;
+        state.showRightPants = true;
+        state.showLeftSleeve = true;
+        state.showRightSleeve = true;
+        state.showCape = false;
         ((VampirePlayerRenderState) state).quarkmod_vampirism$setVampire(true);
     }
 
     @Override
-    public Identifier getTexture(PlayerEntityRenderState state) {
-        return state.skinTextures == null ? VampireEntity.DEFAULT_SKIN : state.skinTextures.texture();
+    public Identifier getTextureLocation(AvatarRenderState state) {
+        return state.skin == null ? VampireEntity.DEFAULT_SKIN : state.skin.body().texturePath();
     }
 }

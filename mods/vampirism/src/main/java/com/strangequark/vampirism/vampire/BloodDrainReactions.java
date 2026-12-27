@@ -1,17 +1,16 @@
 package com.strangequark.vampirism.vampire;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.ai.NoPenaltyTargeting;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.Monster;
-import net.minecraft.entity.mob.PathAwareEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.math.Vec3d;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.Vec3;
 
 public final class BloodDrainReactions {
     private static final int FLEE_HORIZONTAL_RANGE = 10;
@@ -24,51 +23,51 @@ public final class BloodDrainReactions {
     private BloodDrainReactions() {
     }
 
-    public static void reactToDrain(ServerPlayerEntity drainer, LivingEntity target) {
-        if (target instanceof MobEntity mob && mob instanceof Monster) {
+    public static void reactToDrain(ServerPlayer drainer, LivingEntity target) {
+        if (target instanceof Mob mob && mob instanceof Enemy) {
             markRetaliating(mob, drainer);
             mob.setTarget(drainer);
             return;
         }
 
-        if (target instanceof AnimalEntity animal) {
+        if (target instanceof Animal animal) {
             fleeFrom(animal, drainer);
         }
     }
 
-    public static boolean isRetaliatingAgainst(MobEntity mob, ServerPlayerEntity player) {
-        Retaliation retaliation = RETALIATIONS.get(mob.getUuid());
+    public static boolean isRetaliatingAgainst(Mob mob, ServerPlayer player) {
+        Retaliation retaliation = RETALIATIONS.get(mob.getUUID());
         if (retaliation == null) {
             return false;
         }
 
-        if (mob.age > retaliation.expiresAtAge()) {
-            RETALIATIONS.remove(mob.getUuid());
+        if (mob.tickCount > retaliation.expiresAtAge()) {
+            RETALIATIONS.remove(mob.getUUID());
             return false;
         }
 
-        return retaliation.playerUuid().equals(player.getUuid());
+        return retaliation.playerUuid().equals(player.getUUID());
     }
 
-    private static void markRetaliating(MobEntity mob, ServerPlayerEntity player) {
-        RETALIATIONS.put(mob.getUuid(), new Retaliation(player.getUuid(), mob.age + RETALIATION_TICKS));
+    private static void markRetaliating(Mob mob, ServerPlayer player) {
+        RETALIATIONS.put(mob.getUUID(), new Retaliation(player.getUUID(), mob.tickCount + RETALIATION_TICKS));
     }
 
-    private static void fleeFrom(PathAwareEntity mob, ServerPlayerEntity player) {
-        Vec3d away = mob.getPos().subtract(player.getPos());
-        if (away.horizontalLengthSquared() < 1.0E-4D) {
-            away = mob.getRotationVector();
+    private static void fleeFrom(PathfinderMob mob, ServerPlayer player) {
+        Vec3 away = mob.position().subtract(player.position());
+        if (away.horizontalDistanceSqr() < 1.0E-4D) {
+            away = mob.getLookAngle();
         }
 
-        Vec3d horizontalAway = new Vec3d(away.x, 0.0D, away.z).normalize();
-        mob.addVelocity(horizontalAway.multiply(FLEE_PUSH).add(0.0D, 0.1D, 0.0D));
+        Vec3 horizontalAway = new Vec3(away.x, 0.0D, away.z).normalize();
+        mob.push(horizontalAway.scale(FLEE_PUSH).add(0.0D, 0.1D, 0.0D));
 
-        Vec3d targetPos = NoPenaltyTargeting.findFrom(mob, FLEE_HORIZONTAL_RANGE, FLEE_VERTICAL_RANGE, player.getPos());
+        Vec3 targetPos = DefaultRandomPos.getPosAway(mob, FLEE_HORIZONTAL_RANGE, FLEE_VERTICAL_RANGE, player.position());
         if (targetPos == null) {
-            targetPos = mob.getPos().add(horizontalAway.multiply(FLEE_HORIZONTAL_RANGE));
+            targetPos = mob.position().add(horizontalAway.scale(FLEE_HORIZONTAL_RANGE));
         }
 
-        mob.getNavigation().startMovingTo(targetPos.x, targetPos.y, targetPos.z, FLEE_SPEED);
+        mob.getNavigation().moveTo(targetPos.x, targetPos.y, targetPos.z, FLEE_SPEED);
     }
 
     private record Retaliation(UUID playerUuid, int expiresAtAge) {

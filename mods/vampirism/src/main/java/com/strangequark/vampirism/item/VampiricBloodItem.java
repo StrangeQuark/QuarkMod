@@ -1,21 +1,21 @@
 package com.strangequark.vampirism.item;
 
 import com.strangequark.vampirism.vampire.VampireData;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class VampiricBloodItem extends Item {
-    public VampiricBloodItem(Settings settings) {
+    public VampiricBloodItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
-        ItemStack result = super.finishUsing(stack, world, user);
-        if (!world.isClient && user instanceof ServerPlayerEntity player) {
+    public ItemStack finishUsingItem(ItemStack stack, Level world, LivingEntity user) {
+        ItemStack result = super.finishUsingItem(stack, world, user);
+        if (!world.isClientSide() && user instanceof ServerPlayer player) {
             VampireData.setVampire(player, true);
         }
 

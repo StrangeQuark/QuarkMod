@@ -1,38 +1,37 @@
 package com.strangequark.lootexpansion.grappling.entity;
 
 import com.strangequark.lootexpansion.grappling.item.ModItems;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.FlyingItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.ItemSupplier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
-public class GrapplingHookEntity extends PersistentProjectileEntity implements FlyingItemEntity {
+public class GrapplingHookEntity extends AbstractArrow implements ItemSupplier {
     private static final Map<UUID, Integer> ACTIVE_HOOKS = new HashMap<>();
     private static final double DEFAULT_RANGE = 10.0D;
     private static final double HAND_GRAVITY = 0.15D;
@@ -49,16 +48,16 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
     private static final double REEL_SETTLE_DISTANCE = REEL_HOLD_RADIUS;
     private static final double REEL_COLLISION_SETTLE_DISTANCE = 2.25D;
     private static final int MIN_REEL_TICKS_BEFORE_COLLISION_SETTLE = 4;
-    private static final TrackedData<Boolean> HOOKED =
-            DataTracker.registerData(GrapplingHookEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    private static final TrackedData<Boolean> REELING =
-            DataTracker.registerData(GrapplingHookEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    private static final TrackedData<Direction> ANCHOR_SIDE =
-            DataTracker.registerData(GrapplingHookEntity.class, TrackedDataHandlerRegistry.FACING);
-    private static final TrackedData<Integer> OWNER_ID =
-            DataTracker.registerData(GrapplingHookEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    private static final TrackedData<ItemStack> HOOK_STACK =
-            DataTracker.registerData(GrapplingHookEntity.class, TrackedDataHandlerRegistry.ITEM_STACK);
+    private static final EntityDataAccessor<Boolean> HOOKED =
+            SynchedEntityData.defineId(GrapplingHookEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> REELING =
+            SynchedEntityData.defineId(GrapplingHookEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Direction> ANCHOR_SIDE =
+            SynchedEntityData.defineId(GrapplingHookEntity.class, EntityDataSerializers.DIRECTION);
+    private static final EntityDataAccessor<Integer> OWNER_ID =
+            SynchedEntityData.defineId(GrapplingHookEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<ItemStack> HOOK_STACK =
+            SynchedEntityData.defineId(GrapplingHookEntity.class, EntityDataSerializers.ITEM_STACK);
 
     private UseMode useMode = UseMode.HAND;
     private double maxRange = DEFAULT_RANGE;
@@ -66,52 +65,52 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
     private boolean reelTriggered;
     private boolean reelHolding;
     private int reelingTicks;
-    private Hand controllerHand = Hand.MAIN_HAND;
-    private Vec3d launchPos = Vec3d.ZERO;
-    private Vec3d anchorPos = Vec3d.ZERO;
-    private BlockPos anchorBlockPos = BlockPos.ORIGIN;
+    private InteractionHand controllerHand = InteractionHand.MAIN_HAND;
+    private Vec3 launchPos = Vec3.ZERO;
+    private Vec3 anchorPos = Vec3.ZERO;
+    private BlockPos anchorBlockPos = BlockPos.ZERO;
     private double ropeLength = DEFAULT_RANGE;
     private ItemStack sourceHookStack = ItemStack.EMPTY;
     private boolean sourceHookDamaged;
 
-    public GrapplingHookEntity(EntityType<GrapplingHookEntity> entityType, World world) {
+    public GrapplingHookEntity(EntityType<GrapplingHookEntity> entityType, Level world) {
         super(entityType, world);
-        this.pickupType = PickupPermission.DISALLOWED;
+        this.pickup = Pickup.DISALLOWED;
     }
 
-    public GrapplingHookEntity(World world, LivingEntity owner, ItemStack stack, ItemStack weaponStack) {
+    public GrapplingHookEntity(Level world, LivingEntity owner, ItemStack stack, ItemStack weaponStack) {
         super(ModEntities.GRAPPLING_HOOK, owner, world, stack, weaponStack);
-        this.pickupType = PickupPermission.DISALLOWED;
-        this.launchPos = owner.getEyePos();
-        this.getDataTracker().set(OWNER_ID, owner.getId());
+        this.pickup = Pickup.DISALLOWED;
+        this.launchPos = owner.getEyePosition();
+        this.getEntityData().set(OWNER_ID, owner.getId());
         this.setHookStack(stack);
-        this.setDamage(0.0D);
+        this.setBaseDamage(0.0D);
     }
 
-    public static void setActiveHook(PlayerEntity player, GrapplingHookEntity hook) {
-        ACTIVE_HOOKS.put(player.getUuid(), hook.getId());
+    public static void setActiveHook(Player player, GrapplingHookEntity hook) {
+        ACTIVE_HOOKS.put(player.getUUID(), hook.getId());
     }
 
-    public static GrapplingHookEntity getActiveHook(PlayerEntity player) {
-        if (!(player.getWorld() instanceof ServerWorld serverWorld)) {
+    public static GrapplingHookEntity getActiveHook(Player player) {
+        if (!(player.level() instanceof ServerLevel serverWorld)) {
             return null;
         }
 
-        Integer hookId = ACTIVE_HOOKS.get(player.getUuid());
+        Integer hookId = ACTIVE_HOOKS.get(player.getUUID());
         if (hookId == null) {
             return null;
         }
 
-        Entity entity = serverWorld.getEntityById(hookId);
+        Entity entity = serverWorld.getEntity(hookId);
         if (entity instanceof GrapplingHookEntity hook && !hook.isRemoved() && hook.getOwner() == player) {
             return hook;
         }
 
-        ACTIVE_HOOKS.remove(player.getUuid());
+        ACTIVE_HOOKS.remove(player.getUUID());
         return null;
     }
 
-    public static boolean releaseActiveHook(PlayerEntity player, boolean returnItem) {
+    public static boolean releaseActiveHook(Player player, boolean returnItem) {
         GrapplingHookEntity hook = getActiveHook(player);
         if (hook == null) {
             return false;
@@ -122,10 +121,10 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
     }
 
     public void configure(UseMode useMode, double maxRange, boolean shouldReturnItem) {
-        this.configure(useMode, maxRange, shouldReturnItem, Hand.MAIN_HAND);
+        this.configure(useMode, maxRange, shouldReturnItem, InteractionHand.MAIN_HAND);
     }
 
-    public void configure(UseMode useMode, double maxRange, boolean shouldReturnItem, Hand controllerHand) {
+    public void configure(UseMode useMode, double maxRange, boolean shouldReturnItem, InteractionHand controllerHand) {
         this.useMode = useMode;
         this.maxRange = maxRange;
         this.shouldReturnItem = shouldReturnItem;
@@ -139,11 +138,11 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
     }
 
     public boolean isHooked() {
-        return this.getDataTracker().get(HOOKED);
+        return this.getEntityData().get(HOOKED);
     }
 
     public boolean isReeling() {
-        return this.getDataTracker().get(REELING);
+        return this.getEntityData().get(REELING);
     }
 
     public boolean hasReelBeenTriggered() {
@@ -155,11 +154,11 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
     }
 
     public Direction getAnchorSide() {
-        return this.getDataTracker().get(ANCHOR_SIDE);
+        return this.getEntityData().get(ANCHOR_SIDE);
     }
 
     public int getHookOwnerId() {
-        return this.getDataTracker().get(OWNER_ID);
+        return this.getEntityData().get(OWNER_ID);
     }
 
     public void startReeling() {
@@ -167,16 +166,16 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
             this.reelTriggered = true;
             this.reelHolding = false;
             this.reelingTicks = 0;
-            this.getDataTracker().set(REELING, true);
+            this.getEntityData().set(REELING, true);
             Entity owner = this.getOwner();
             if (owner != null) {
-                this.getWorld().playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.ENTITY_FISHING_BOBBER_RETRIEVE, SoundCategory.PLAYERS, 0.9F, 1.0F);
+                this.level().playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.PLAYERS, 0.9F, 1.0F);
             }
         }
     }
 
     public void release(boolean returnItem) {
-        if (!this.getWorld().isClient && returnItem) {
+        if (!this.level().isClientSide() && returnItem) {
             this.damageSourceHook();
             if (this.shouldReturnItem) {
                 this.returnHookItem();
@@ -187,11 +186,11 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
 
     @Override
     public void tick() {
-        if (this.launchPos == Vec3d.ZERO) {
-            this.launchPos = this.getPos();
+        if (this.launchPos == Vec3.ZERO) {
+            this.launchPos = this.position();
         }
 
-        if (!this.getWorld().isClient) {
+        if (!this.level().isClientSide()) {
             this.claimOrDiscardDuplicate();
             if (this.isRemoved()) {
                 return;
@@ -203,15 +202,15 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
             }
         }
 
-        if (!this.getWorld().isClient && !this.isHooked() && this.launchPos.squaredDistanceTo(this.getPos()) > this.maxRange * this.maxRange) {
+        if (!this.level().isClientSide() && !this.isHooked() && this.launchPos.distanceToSqr(this.position()) > this.maxRange * this.maxRange) {
             this.release(true);
             return;
         }
 
         super.tick();
 
-        if (!this.getWorld().isClient && this.isHooked()) {
-            if (this.getWorld().getBlockState(this.anchorBlockPos).isAir()) {
+        if (!this.level().isClientSide() && this.isHooked()) {
+            if (this.level().getBlockState(this.anchorBlockPos).isAir()) {
                 this.release(true);
                 return;
             }
@@ -220,30 +219,30 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
     }
 
     @Override
-    protected void onBlockHit(BlockHitResult blockHitResult) {
+    protected void onHitBlock(BlockHitResult blockHitResult) {
         if (this.isHooked()) {
             return;
         }
 
-        super.onBlockHit(blockHitResult);
-        this.getDataTracker().set(HOOKED, true);
-        this.getDataTracker().set(REELING, false);
-        this.anchorPos = blockHitResult.getPos();
+        super.onHitBlock(blockHitResult);
+        this.getEntityData().set(HOOKED, true);
+        this.getEntityData().set(REELING, false);
+        this.anchorPos = blockHitResult.getLocation();
         this.anchorBlockPos = blockHitResult.getBlockPos();
-        this.getDataTracker().set(ANCHOR_SIDE, blockHitResult.getSide());
+        this.getEntityData().set(ANCHOR_SIDE, blockHitResult.getDirection());
         this.ropeLength = Math.min(this.maxRange, this.anchorPos.distanceTo(this.getOwnerPos()));
-        this.setVelocity(Vec3d.ZERO);
+        this.setDeltaMovement(Vec3.ZERO);
         this.setNoGravity(true);
-        this.playSound(SoundEvents.BLOCK_CHAIN_PLACE, 0.8F, 1.35F);
+        this.playSound(SoundEvents.CHAIN.placeSound().orElseThrow(), 0.8F, 1.35F);
     }
 
     @Override
-    protected boolean canHit(Entity entity) {
+    protected boolean canHitEntity(Entity entity) {
         return false;
     }
 
     @Override
-    protected double getGravity() {
+    protected double getDefaultGravity() {
         if (this.isHooked()) {
             return 0.0D;
         }
@@ -252,28 +251,28 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
     }
 
     @Override
-    protected ItemStack getDefaultItemStack() {
+    protected ItemStack getDefaultPickupItem() {
         return new ItemStack(ModItems.IRON_GRAPPLING_HOOK);
     }
 
     @Override
-    public ItemStack getStack() {
-        return this.getDataTracker().get(HOOK_STACK);
+    public ItemStack getItem() {
+        return this.getEntityData().get(HOOK_STACK);
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        super.initDataTracker(builder);
-        builder.add(HOOKED, false);
-        builder.add(REELING, false);
-        builder.add(ANCHOR_SIDE, Direction.UP);
-        builder.add(OWNER_ID, -1);
-        builder.add(HOOK_STACK, new ItemStack(ModItems.IRON_GRAPPLING_HOOK));
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(HOOKED, false);
+        builder.define(REELING, false);
+        builder.define(ANCHOR_SIDE, Direction.UP);
+        builder.define(OWNER_ID, -1);
+        builder.define(HOOK_STACK, new ItemStack(ModItems.IRON_GRAPPLING_HOOK));
     }
 
     @Override
-    protected void writeCustomData(WriteView view) {
-        super.writeCustomData(view);
+    protected void addAdditionalSaveData(ValueOutput view) {
+        super.addAdditionalSaveData(view);
         view.putString("UseMode", this.useMode.name());
         view.putDouble("MaxRange", this.maxRange);
         view.putBoolean("ShouldReturnItem", this.shouldReturnItem);
@@ -283,7 +282,7 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
         view.putString("ControllerHand", this.controllerHand.name());
         view.putBoolean("Hooked", this.isHooked());
         view.putBoolean("Reeling", this.isReeling());
-        view.putString("HookItem", Registries.ITEM.getId(this.getStack().getItem()).toString());
+        view.putString("HookItem", BuiltInRegistries.ITEM.getKey(this.getItem().getItem()).toString());
         view.putDouble("LaunchX", this.launchPos.x);
         view.putDouble("LaunchY", this.launchPos.y);
         view.putDouble("LaunchZ", this.launchPos.z);
@@ -293,58 +292,58 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
         view.putInt("AnchorBlockX", this.anchorBlockPos.getX());
         view.putInt("AnchorBlockY", this.anchorBlockPos.getY());
         view.putInt("AnchorBlockZ", this.anchorBlockPos.getZ());
-        view.putString("AnchorSide", this.getAnchorSide().asString());
+        view.putString("AnchorSide", this.getAnchorSide().getSerializedName());
         view.putDouble("RopeLength", this.ropeLength);
     }
 
     @Override
-    protected void readCustomData(ReadView view) {
-        super.readCustomData(view);
-        this.useMode = UseMode.byName(view.getString("UseMode", UseMode.HAND.name()));
-        this.maxRange = view.getDouble("MaxRange", DEFAULT_RANGE);
-        this.shouldReturnItem = view.getBoolean("ShouldReturnItem", false);
-        this.reelTriggered = view.getBoolean("ReelTriggered", false);
-        this.reelHolding = view.getBoolean("ReelHolding", false);
-        this.reelingTicks = view.getInt("ReelingTicks", 0);
+    protected void readAdditionalSaveData(ValueInput view) {
+        super.readAdditionalSaveData(view);
+        this.useMode = UseMode.byName(view.getStringOr("UseMode", UseMode.HAND.name()));
+        this.maxRange = view.getDoubleOr("MaxRange", DEFAULT_RANGE);
+        this.shouldReturnItem = view.getBooleanOr("ShouldReturnItem", false);
+        this.reelTriggered = view.getBooleanOr("ReelTriggered", false);
+        this.reelHolding = view.getBooleanOr("ReelHolding", false);
+        this.reelingTicks = view.getIntOr("ReelingTicks", 0);
         this.controllerHand = readControllerHand(view);
-        this.getDataTracker().set(HOOKED, view.getBoolean("Hooked", false));
-        this.getDataTracker().set(REELING, view.getBoolean("Reeling", false));
+        this.getEntityData().set(HOOKED, view.getBooleanOr("Hooked", false));
+        this.getEntityData().set(REELING, view.getBooleanOr("Reeling", false));
         this.setHookStack(readHookStack(view));
-        this.launchPos = new Vec3d(
-                view.getDouble("LaunchX", this.getX()),
-                view.getDouble("LaunchY", this.getY()),
-                view.getDouble("LaunchZ", this.getZ())
+        this.launchPos = new Vec3(
+                view.getDoubleOr("LaunchX", this.getX()),
+                view.getDoubleOr("LaunchY", this.getY()),
+                view.getDoubleOr("LaunchZ", this.getZ())
         );
-        this.anchorPos = new Vec3d(
-                view.getDouble("AnchorX", this.getX()),
-                view.getDouble("AnchorY", this.getY()),
-                view.getDouble("AnchorZ", this.getZ())
+        this.anchorPos = new Vec3(
+                view.getDoubleOr("AnchorX", this.getX()),
+                view.getDoubleOr("AnchorY", this.getY()),
+                view.getDoubleOr("AnchorZ", this.getZ())
         );
         this.anchorBlockPos = new BlockPos(
-                view.getInt("AnchorBlockX", this.getBlockX()),
-                view.getInt("AnchorBlockY", this.getBlockY()),
-                view.getInt("AnchorBlockZ", this.getBlockZ())
+                view.getIntOr("AnchorBlockX", this.getBlockX()),
+                view.getIntOr("AnchorBlockY", this.getBlockY()),
+                view.getIntOr("AnchorBlockZ", this.getBlockZ())
         );
-        Direction savedSide = Direction.byId(view.getString("AnchorSide", Direction.UP.asString()));
-        this.getDataTracker().set(ANCHOR_SIDE, savedSide == null ? Direction.UP : savedSide);
-        this.ropeLength = view.getDouble("RopeLength", this.maxRange);
+        Direction savedSide = Direction.byName(view.getStringOr("AnchorSide", Direction.UP.getSerializedName()));
+        this.getEntityData().set(ANCHOR_SIDE, savedSide == null ? Direction.UP : savedSide);
+        this.ropeLength = view.getDoubleOr("RopeLength", this.maxRange);
         this.setNoGravity(this.isHooked());
     }
 
     @Override
-    public void onRemoved() {
+    public void onClientRemoval() {
         this.unregisterActiveHook();
-        super.onRemoved();
+        super.onClientRemoval();
     }
 
     private void applyTether() {
         Entity owner = this.getOwner();
-        if (!(owner instanceof PlayerEntity player) || player.isRemoved()) {
+        if (!(owner instanceof Player player) || player.isRemoved()) {
             this.release(false);
             return;
         }
 
-        boolean givingSlack = player.isSneaking();
+        boolean givingSlack = player.isShiftKeyDown();
         if (givingSlack) {
             this.giveSlack();
             if (this.reelHolding) {
@@ -357,15 +356,15 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
             return;
         }
 
-        Vec3d playerAnchor = player.getEyePos();
-        Vec3d toAnchor = this.anchorPos.subtract(playerAnchor);
+        Vec3 playerAnchor = player.getEyePosition();
+        Vec3 toAnchor = this.anchorPos.subtract(playerAnchor);
         double distance = toAnchor.length();
         if (distance < 0.01D) {
             return;
         }
 
-        Vec3d direction = toAnchor.normalize();
-        Vec3d velocity = player.getVelocity();
+        Vec3 direction = toAnchor.normalize();
+        Vec3 velocity = player.getDeltaMovement();
         boolean changedVelocity = false;
 
         if (this.isReeling()) {
@@ -376,15 +375,15 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
                 return;
             }
 
-            double radialSpeed = velocity.dotProduct(direction);
+            double radialSpeed = velocity.dot(direction);
             if (radialSpeed < 0.0D) {
-                velocity = velocity.subtract(direction.multiply(radialSpeed));
+                velocity = velocity.subtract(direction.scale(radialSpeed));
                 radialSpeed = 0.0D;
             }
 
             double pull = Math.max(0.0D, Math.min(REEL_PULL, MAX_REEL_SPEED - radialSpeed));
             if (pull > 0.0D) {
-                velocity = velocity.add(direction.multiply(pull));
+                velocity = velocity.add(direction.scale(pull));
                 changedVelocity = true;
             }
         } else {
@@ -393,30 +392,30 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
                 if (givingSlack) {
                     velocity = this.applySlackTether(velocity, direction, stretch);
                 } else {
-                    double radialSpeed = velocity.dotProduct(direction);
+                    double radialSpeed = velocity.dot(direction);
                     if (radialSpeed < 0.0D) {
-                        velocity = velocity.subtract(direction.multiply(radialSpeed));
+                        velocity = velocity.subtract(direction.scale(radialSpeed));
                     }
-                    velocity = velocity.add(direction.multiply(Math.min(stretch * ROPE_CORRECTION, MAX_ROPE_CORRECTION)));
+                    velocity = velocity.add(direction.scale(Math.min(stretch * ROPE_CORRECTION, MAX_ROPE_CORRECTION)));
                 }
                 changedVelocity = true;
             }
         }
 
         if (changedVelocity) {
-            player.setVelocity(velocity);
-            player.velocityModified = true;
+            player.setDeltaMovement(velocity);
+            player.syncVelocity = true;
             player.fallDistance = 0.0D;
         }
     }
 
-    private boolean shouldSettleAfterCollision(PlayerEntity player, double distance) {
+    private boolean shouldSettleAfterCollision(Player player, double distance) {
         return this.reelingTicks >= MIN_REEL_TICKS_BEFORE_COLLISION_SETTLE
                 && distance <= REEL_COLLISION_SETTLE_DISTANCE
                 && this.isBlockedByAnchorSurface(player);
     }
 
-    private void settleAtAnchor(PlayerEntity player, Vec3d velocity) {
+    private void settleAtAnchor(Player player, Vec3 velocity) {
         this.reelHolding = this.useMode == UseMode.REEL_CROSSBOW && this.reelTriggered;
         if (this.reelHolding) {
             this.ropeLength = Math.min(this.ropeLength, REEL_HOLD_RADIUS);
@@ -426,36 +425,36 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
             velocity = this.removeVelocityIntoAnchorSurface(velocity);
         }
 
-        player.setVelocity(velocity);
-        player.velocityModified = true;
+        player.setDeltaMovement(velocity);
+        player.syncVelocity = true;
         player.fallDistance = 0.0D;
-        this.getDataTracker().set(REELING, false);
+        this.getEntityData().set(REELING, false);
     }
 
-    private void holdReeledPlayer(PlayerEntity player) {
-        Vec3d playerAnchor = player.getEyePos();
-        Vec3d toAnchor = this.anchorPos.subtract(playerAnchor);
+    private void holdReeledPlayer(Player player) {
+        Vec3 playerAnchor = player.getEyePosition();
+        Vec3 toAnchor = this.anchorPos.subtract(playerAnchor);
         double distance = toAnchor.length();
         if (distance < 0.01D) {
             player.fallDistance = 0.0D;
             return;
         }
 
-        Vec3d velocity = player.getVelocity();
+        Vec3 velocity = player.getDeltaMovement();
         double stretch = distance - REEL_HOLD_RADIUS;
         if (stretch > 0.0D) {
-            Vec3d direction = toAnchor.normalize();
-            double radialSpeed = velocity.dotProduct(direction);
+            Vec3 direction = toAnchor.normalize();
+            double radialSpeed = velocity.dot(direction);
             double targetInwardSpeed = Math.min(MAX_REEL_HOLD_SPEED, Math.max(MIN_REEL_HOLD_SPEED, stretch * REEL_HOLD_CORRECTION));
             if (radialSpeed < targetInwardSpeed) {
-                velocity = velocity.add(direction.multiply(targetInwardSpeed - radialSpeed));
+                velocity = velocity.add(direction.scale(targetInwardSpeed - radialSpeed));
             }
 
             if (this.isBlockedByAnchorSurface(player)) {
                 velocity = this.removeVelocityIntoAnchorSurface(velocity);
             }
-            player.setVelocity(velocity);
-            player.velocityModified = true;
+            player.setDeltaMovement(velocity);
+            player.syncVelocity = true;
         }
 
         player.fallDistance = 0.0D;
@@ -465,69 +464,69 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
         this.ropeLength = Math.min(this.maxRange, this.ropeLength + SLACK_PER_TICK);
     }
 
-    private Vec3d applySlackTether(Vec3d velocity, Vec3d direction, double stretch) {
-        double radialSpeed = velocity.dotProduct(direction);
+    private Vec3 applySlackTether(Vec3 velocity, Vec3 direction, double stretch) {
+        double radialSpeed = velocity.dot(direction);
         double maxOutwardSpeed = -SLACK_PER_TICK;
         if (radialSpeed < maxOutwardSpeed) {
-            velocity = velocity.add(direction.multiply(maxOutwardSpeed - radialSpeed));
+            velocity = velocity.add(direction.scale(maxOutwardSpeed - radialSpeed));
         }
 
         double excessStretch = stretch - SLACK_PER_TICK;
         if (excessStretch > 0.0D) {
-            velocity = velocity.add(direction.multiply(Math.min(excessStretch * ROPE_CORRECTION, MAX_ROPE_CORRECTION)));
+            velocity = velocity.add(direction.scale(Math.min(excessStretch * ROPE_CORRECTION, MAX_ROPE_CORRECTION)));
         }
 
         return velocity;
     }
 
-    private boolean isBlockedByAnchorSurface(PlayerEntity player) {
-        return player.horizontalCollision || (player.verticalCollision && !player.isOnGround());
+    private boolean isBlockedByAnchorSurface(Player player) {
+        return player.horizontalCollision || (player.verticalCollision && !player.onGround());
     }
 
-    private Vec3d removeVelocityIntoAnchorSurface(Vec3d velocity) {
-        Vec3d surfaceNormal = this.getAnchorSide().getDoubleVector();
-        double surfaceSpeed = velocity.dotProduct(surfaceNormal);
-        return surfaceSpeed < 0.0D ? velocity.subtract(surfaceNormal.multiply(surfaceSpeed)) : velocity;
+    private Vec3 removeVelocityIntoAnchorSurface(Vec3 velocity) {
+        Vec3 surfaceNormal = this.getAnchorSide().getUnitVec3();
+        double surfaceSpeed = velocity.dot(surfaceNormal);
+        return surfaceSpeed < 0.0D ? velocity.subtract(surfaceNormal.scale(surfaceSpeed)) : velocity;
     }
 
-    private Vec3d getOwnerPos() {
+    private Vec3 getOwnerPos() {
         Entity owner = this.getOwner();
-        return owner == null ? this.getPos() : owner.getEyePos();
+        return owner == null ? this.position() : owner.getEyePosition();
     }
 
     private boolean isControllerStillHeld() {
         Entity owner = this.getOwner();
-        if (!(owner instanceof PlayerEntity player)) {
+        if (!(owner instanceof Player player)) {
             return true;
         }
 
-        ItemStack controllerStack = player.getStackInHand(this.controllerHand);
-        ItemStack weaponStack = this.getWeaponStack();
+        ItemStack controllerStack = player.getItemInHand(this.controllerHand);
+        ItemStack weaponStack = this.getWeaponItem();
         if (this.useMode == UseMode.REEL_CROSSBOW) {
-            return controllerStack.isOf(ModItems.GRAPPLING_CROSSBOW);
+            return controllerStack.is(ModItems.GRAPPLING_CROSSBOW);
         }
 
         if (this.useMode == UseMode.HAND) {
             return ModItems.isGrapplingHook(controllerStack)
-                    && (weaponStack.isEmpty() || controllerStack.isOf(weaponStack.getItem()));
+                    && (weaponStack.isEmpty() || controllerStack.is(weaponStack.getItem()));
         }
 
         return true;
     }
 
-    private static Hand readControllerHand(ReadView view) {
+    private static InteractionHand readControllerHand(ValueInput view) {
         try {
-            return Hand.valueOf(view.getString("ControllerHand", Hand.MAIN_HAND.name()));
+            return InteractionHand.valueOf(view.getStringOr("ControllerHand", InteractionHand.MAIN_HAND.name()));
         } catch (IllegalArgumentException exception) {
-            return Hand.MAIN_HAND;
+            return InteractionHand.MAIN_HAND;
         }
     }
 
     private void returnHookItem() {
         Entity owner = this.getOwner();
-        if (owner instanceof PlayerEntity player) {
-            player.getInventory().offerOrDrop(this.getStack().copyWithCount(1));
-            this.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_FISHING_BOBBER_RETRIEVE, SoundCategory.PLAYERS, 0.6F, 1.2F);
+        if (owner instanceof Player player) {
+            player.getInventory().placeItemBackInInventory(this.getItem().copyWithCount(1), net.minecraft.util.Prediction.SERVER_ONLY);
+            this.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.PLAYERS, 0.6F, 1.2F);
         }
     }
 
@@ -538,7 +537,7 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
 
         this.sourceHookDamaged = true;
         Entity owner = this.getOwner();
-        if (!(owner instanceof ServerPlayerEntity player)) {
+        if (!(owner instanceof ServerPlayer player)) {
             return;
         }
 
@@ -547,22 +546,22 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
             return;
         }
 
-        Hand heldHand = this.getHeldHand(player, stack);
-        stack.damage(1, player.getWorld(), player, item -> {
+        InteractionHand heldHand = this.getHeldHand(player, stack);
+        stack.hurtAndBreak(1, player.level(), player, item -> {
             if (heldHand != null) {
-                player.sendEquipmentBreakStatus(item, LivingEntity.getSlotForHand(heldHand));
+                player.onEquippedItemBroken(item, heldHand.asEquipmentSlot());
             }
         });
-        player.getInventory().markDirty();
+        player.getInventory().setChanged();
     }
 
-    private ItemStack findSourceHookStack(PlayerEntity player) {
+    private ItemStack findSourceHookStack(Player player) {
         ItemStack byReference = this.findHookStack(player, stack -> stack == this.sourceHookStack);
         if (!byReference.isEmpty()) {
             return byReference;
         }
 
-        ItemStack controllerStack = player.getStackInHand(this.controllerHand);
+        ItemStack controllerStack = player.getItemInHand(this.controllerHand);
         if (this.matchesLaunchedHook(controllerStack)) {
             return controllerStack;
         }
@@ -570,9 +569,9 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
         return this.findHookStack(player, this::matchesLaunchedHook);
     }
 
-    private ItemStack findHookStack(PlayerEntity player, Predicate<ItemStack> predicate) {
-        for (int slot = 0; slot < player.getInventory().size(); slot++) {
-            ItemStack stack = player.getInventory().getStack(slot);
+    private ItemStack findHookStack(Player player, Predicate<ItemStack> predicate) {
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
             if (predicate.test(stack)) {
                 return stack;
             }
@@ -582,16 +581,16 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
     }
 
     private boolean matchesLaunchedHook(ItemStack stack) {
-        return ModItems.isGrapplingHook(stack) && ItemStack.areItemsAndComponentsEqual(stack, this.getStack());
+        return ModItems.isGrapplingHook(stack) && ItemStack.isSameItemSameComponents(stack, this.getItem());
     }
 
-    private Hand getHeldHand(PlayerEntity player, ItemStack stack) {
-        if (player.getMainHandStack() == stack) {
-            return Hand.MAIN_HAND;
+    private InteractionHand getHeldHand(Player player, ItemStack stack) {
+        if (player.getMainHandItem() == stack) {
+            return InteractionHand.MAIN_HAND;
         }
 
-        if (player.getOffHandStack() == stack) {
-            return Hand.OFF_HAND;
+        if (player.getOffhandItem() == stack) {
+            return InteractionHand.OFF_HAND;
         }
 
         return null;
@@ -599,14 +598,14 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
 
     private void setHookStack(ItemStack stack) {
         ItemStack hookStack = ModItems.isGrapplingHook(stack) ? stack.copyWithCount(1) : new ItemStack(ModItems.IRON_GRAPPLING_HOOK);
-        this.setStack(hookStack);
-        this.getDataTracker().set(HOOK_STACK, hookStack);
+        this.setPickupItemStack(hookStack);
+        this.getEntityData().set(HOOK_STACK, hookStack);
     }
 
-    private static ItemStack readHookStack(ReadView view) {
-        String hookItemId = view.getString("HookItem", Registries.ITEM.getId(ModItems.IRON_GRAPPLING_HOOK).toString());
+    private static ItemStack readHookStack(ValueInput view) {
+        String hookItemId = view.getStringOr("HookItem", BuiltInRegistries.ITEM.getKey(ModItems.IRON_GRAPPLING_HOOK).toString());
         try {
-            Item item = Registries.ITEM.get(Identifier.of(hookItemId));
+            Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(hookItemId));
             ItemStack stack = new ItemStack(item);
             return ModItems.isGrapplingHook(stack) ? stack : new ItemStack(ModItems.IRON_GRAPPLING_HOOK);
         } catch (RuntimeException exception) {
@@ -616,32 +615,32 @@ public class GrapplingHookEntity extends PersistentProjectileEntity implements F
 
     private void claimOrDiscardDuplicate() {
         Entity owner = this.getOwner();
-        if (!(owner instanceof PlayerEntity player)) {
+        if (!(owner instanceof Player player)) {
             return;
         }
 
-        Integer activeId = ACTIVE_HOOKS.get(player.getUuid());
+        Integer activeId = ACTIVE_HOOKS.get(player.getUUID());
         if (activeId == null) {
-            ACTIVE_HOOKS.put(player.getUuid(), this.getId());
+            ACTIVE_HOOKS.put(player.getUUID(), this.getId());
             return;
         }
 
         if (activeId != this.getId()) {
-            Entity activeEntity = ((ServerWorld) this.getWorld()).getEntityById(activeId);
+            Entity activeEntity = ((ServerLevel) this.level()).getEntity(activeId);
             if (activeEntity instanceof GrapplingHookEntity activeHook && !activeHook.isRemoved()) {
                 this.discard();
             } else {
-                ACTIVE_HOOKS.put(player.getUuid(), this.getId());
+                ACTIVE_HOOKS.put(player.getUUID(), this.getId());
             }
         }
     }
 
     private void unregisterActiveHook() {
         Entity owner = this.getOwner();
-        if (owner instanceof PlayerEntity player) {
-            Integer activeId = ACTIVE_HOOKS.get(player.getUuid());
+        if (owner instanceof Player player) {
+            Integer activeId = ACTIVE_HOOKS.get(player.getUUID());
             if (activeId != null && activeId == this.getId()) {
-                ACTIVE_HOOKS.remove(player.getUuid());
+                ACTIVE_HOOKS.remove(player.getUUID());
             }
         }
     }

@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 5
+  },
+  "gives": {
+    "id": "minecraft:map"
+  },
+  "max_uses": 24,
+  "xp": 4,
+  "reputation_discount": 0.05
+}

@@ -6,21 +6,19 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "quarkmod:red_coffin"
-        }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        },
-        {
-          "condition": "minecraft:block_state_property",
-          "block": "quarkmod:red_coffin",
-          "properties": {
-            "part": "head"
+          "name": "quarkmod:red_coffin",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "quarkmod:red_coffin",
+            "state": {
+              "part": "head"
+            }
           }
         }
-      ]
+      ],
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

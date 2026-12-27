@@ -1,11 +1,11 @@
 package com.strangequark.vampirism.client;
 
-import net.minecraft.client.render.entity.state.BatEntityRenderState;
+import net.minecraft.client.renderer.entity.state.BatRenderState;
 
 public interface BatFormPlayerRenderState {
     boolean quarkmod_vampirism$isBatForm();
 
     void quarkmod_vampirism$setBatForm(boolean batForm);
 
-    BatEntityRenderState quarkmod_vampirism$getBatRenderState();
+    BatRenderState quarkmod_vampirism$getBatRenderState();
 }

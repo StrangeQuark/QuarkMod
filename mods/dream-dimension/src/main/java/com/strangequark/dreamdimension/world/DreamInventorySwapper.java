@@ -3,16 +3,16 @@ package com.strangequark.dreamdimension.world;
 import com.strangequark.dreamdimension.state.DreamInventorySnapshot;
 import com.strangequark.dreamdimension.state.DreamInventoryState;
 import com.strangequark.dreamdimension.state.ModAttachments;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class DreamInventorySwapper {
     private DreamInventorySwapper() {
     }
 
-    public static void activateDreamInventory(ServerPlayerEntity player) {
+    public static void activateDreamInventory(ServerPlayer player) {
         DreamInventoryState state = ModAttachments.getDreamInventoryState(player);
         if (state.activeDreamInventory()) {
             return;
@@ -28,7 +28,7 @@ public final class DreamInventorySwapper {
         syncInventory(player);
     }
 
-    public static void deactivateDreamInventory(ServerPlayerEntity player) {
+    public static void deactivateDreamInventory(ServerPlayer player) {
         DreamInventoryState state = ModAttachments.getDreamInventoryState(player);
         if (!state.activeDreamInventory()) {
             return;
@@ -45,7 +45,7 @@ public final class DreamInventorySwapper {
         syncInventory(player);
     }
 
-    public static void alignWithWorld(ServerPlayerEntity player, boolean dreamWorld) {
+    public static void alignWithWorld(ServerPlayer player, boolean dreamWorld) {
         if (dreamWorld) {
             activateDreamInventory(player);
         } else {
@@ -53,25 +53,25 @@ public final class DreamInventorySwapper {
         }
     }
 
-    private static void closeCurrentScreen(ServerPlayerEntity player) {
-        player.closeHandledScreen();
+    private static void closeCurrentScreen(ServerPlayer player) {
+        player.closeContainer();
     }
 
-    private static void syncInventory(ServerPlayerEntity player) {
-        PlayerInventory inventory = player.getInventory();
-        for (int slot = 0; slot < inventory.size(); slot++) {
-            player.networkHandler.sendPacket(inventory.createSlotSetPacket(slot));
+    private static void syncInventory(ServerPlayer player) {
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            player.connection.send(inventory.createInventoryUpdatePacket(slot));
         }
 
-        player.networkHandler.sendPacket(new UpdateSelectedSlotS2CPacket(inventory.getSelectedSlot()));
-        syncScreen(player.playerScreenHandler);
-        if (player.currentScreenHandler != player.playerScreenHandler) {
-            syncScreen(player.currentScreenHandler);
+        player.connection.send(new ClientboundSetHeldSlotPacket(inventory.getSelectedSlot()));
+        syncScreen(player.inventoryMenu);
+        if (player.containerMenu != player.inventoryMenu) {
+            syncScreen(player.containerMenu);
         }
     }
 
-    private static void syncScreen(ScreenHandler screenHandler) {
-        screenHandler.updateToClient();
-        screenHandler.sendContentUpdates();
+    private static void syncScreen(AbstractContainerMenu screenHandler) {
+        screenHandler.broadcastFullState();
+        screenHandler.broadcastChanges();
     }
 }

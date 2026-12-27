@@ -1,0 +1,17 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 12
+  },
+  "gives": {
+    "id": "minecraft:potion",
+    "components": {
+      "minecraft:potion_contents": {
+        "potion": "quarkmod:dream_potion"
+      }
+    }
+  },
+  "max_uses": 16,
+  "xp": 6,
+  "reputation_discount": 0.05
+}

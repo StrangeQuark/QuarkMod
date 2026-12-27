@@ -5,17 +5,17 @@ import com.strangequark.lootexpansion.excavator.enchantments.ModEnchantmentEffec
 import com.strangequark.lootexpansion.excavator.enchantments.ModEnchantments;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.loot.LootPool;
-import net.minecraft.loot.LootTables;
-import net.minecraft.loot.condition.RandomChanceLootCondition;
-import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.function.SetEnchantmentsLootFunction;
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetEnchantmentsFunction;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 public final class Excavator {
     private Excavator() {
@@ -29,32 +29,32 @@ public final class Excavator {
 
     private static void registerLootTables() {
         LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if (source.isBuiltin() && key.equals(LootTables.ANCIENT_CITY_CHEST)) {
-                RegistryEntry<Enchantment> excavatorEntry = registries.getEntryOrThrow(ModEnchantments.EXCAVATOR);
+            if (source.isBuiltin() && key.equals(BuiltInLootTables.ANCIENT_CITY)) {
+                Holder<Enchantment> excavatorEntry = registries.getOrThrow(ModEnchantments.EXCAVATOR);
 
-                LootPool.Builder pool = LootPool.builder()
-                        .rolls(ConstantLootNumberProvider.create(1))
-                        .conditionally(RandomChanceLootCondition.builder(0.15f))
-                        .with(ItemEntry.builder(Items.ENCHANTED_BOOK)
-                                .apply(new SetEnchantmentsLootFunction.Builder()
-                                        .enchantment(excavatorEntry, ConstantLootNumberProvider.create(1))));
+                LootPool.Builder pool = LootPool.lootPool()
+                        .setRolls(ContextIntProviders.exactly(1))
+                        .when(LootItemRandomChanceCondition.randomChance(0.15f))
+                        .add(LootItem.lootTableItem(Items.ENCHANTED_BOOK)
+                                .apply(new SetEnchantmentsFunction.Builder()
+                                        .withEnchantment(excavatorEntry, ContextIntProviders.exactly(1))));
 
-                tableBuilder.pool(pool);
+                tableBuilder.withPool(pool);
             }
         });
     }
 
     private static void registerBlockBreakEvents() {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
-            if (!(world instanceof ServerWorld serverWorld)) {
+            if (!(world instanceof ServerLevel serverWorld)) {
                 return true;
             }
 
-            ItemStack held = player.getMainHandStack();
+            ItemStack held = player.getMainHandItem();
             boolean hasExcavator = held.getEnchantments()
-                    .getEnchantments()
+                    .keySet()
                     .stream()
-                    .anyMatch(entry -> entry.getKey().get().getValue().equals(ModEnchantments.EXCAVATOR.getValue()));
+                    .anyMatch(entry -> entry.unwrapKey().get().identifier().equals(ModEnchantments.EXCAVATOR.identifier()));
 
             if (hasExcavator) {
                 ExcavatorEnchantmentEffect.mine3x3(serverWorld, pos, player);

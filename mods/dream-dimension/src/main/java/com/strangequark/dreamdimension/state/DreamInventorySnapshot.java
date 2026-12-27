@@ -2,12 +2,11 @@ package com.strangequark.dreamdimension.state;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 public record DreamInventorySnapshot(int selectedSlot, List<SlotStack> stacks) {
     public static final Codec<DreamInventorySnapshot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -16,7 +15,7 @@ public record DreamInventorySnapshot(int selectedSlot, List<SlotStack> stacks) {
     ).apply(instance, DreamInventorySnapshot::new));
 
     public DreamInventorySnapshot {
-        selectedSlot = PlayerInventory.isValidHotbarIndex(selectedSlot) ? selectedSlot : 0;
+        selectedSlot = Inventory.isHotbarSlot(selectedSlot) ? selectedSlot : 0;
         stacks = stacks.stream()
                 .filter(stack -> stack.slot() >= 0 && !stack.stack().isEmpty())
                 .map(stack -> new SlotStack(stack.slot(), stack.stack()))
@@ -27,11 +26,11 @@ public record DreamInventorySnapshot(int selectedSlot, List<SlotStack> stacks) {
         return new DreamInventorySnapshot(0, List.of());
     }
 
-    public static DreamInventorySnapshot capture(ServerPlayerEntity player) {
-        PlayerInventory inventory = player.getInventory();
+    public static DreamInventorySnapshot capture(ServerPlayer player) {
+        Inventory inventory = player.getInventory();
         List<SlotStack> stacks = new ArrayList<>();
-        for (int slot = 0; slot < inventory.size(); slot++) {
-            ItemStack stack = inventory.getStack(slot);
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
             if (!stack.isEmpty()) {
                 stacks.add(new SlotStack(slot, stack));
             }
@@ -40,18 +39,18 @@ public record DreamInventorySnapshot(int selectedSlot, List<SlotStack> stacks) {
         return new DreamInventorySnapshot(inventory.getSelectedSlot(), stacks);
     }
 
-    public void restore(ServerPlayerEntity player) {
-        PlayerInventory inventory = player.getInventory();
-        inventory.clear();
+    public void restore(ServerPlayer player) {
+        Inventory inventory = player.getInventory();
+        inventory.clearContent();
         inventory.setSelectedSlot(this.selectedSlot);
 
         for (SlotStack stack : this.stacks) {
-            if (stack.slot() < inventory.size()) {
-                inventory.setStack(stack.slot(), stack.stack().copy());
+            if (stack.slot() < inventory.getContainerSize()) {
+                inventory.setItem(stack.slot(), stack.stack().copy());
             }
         }
 
-        inventory.markDirty();
+        inventory.setChanged();
     }
 
     public record SlotStack(int slot, ItemStack stack) {

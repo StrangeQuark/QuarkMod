@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:echo_shard"
+  },
+  "gives": {
+    "id": "minecraft:emerald",
+    "count": 3
+  },
+  "max_uses": 24,
+  "xp": 4,
+  "reputation_discount": 0.05
+}

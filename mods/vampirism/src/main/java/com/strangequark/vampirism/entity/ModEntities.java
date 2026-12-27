@@ -2,17 +2,18 @@ package com.strangequark.vampirism.entity;
 
 import com.strangequark.vampirism.VampirismMod;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnGroup;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.ZombieEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 
 public final class ModEntities {
     private static final double VAMPIRE_MAX_HEALTH = 40.0D;
@@ -30,39 +31,39 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(VAMPIRIC_BAT, createVampiricBatAttributes());
     }
 
-    private static DefaultAttributeContainer.Builder createVampireAttributes() {
-        return ZombieEntity.createZombieAttributes()
-                .add(EntityAttributes.MAX_HEALTH, VAMPIRE_MAX_HEALTH)
-                .add(EntityAttributes.MOVEMENT_SPEED, VAMPIRE_MOVEMENT_SPEED)
-                .add(EntityAttributes.ATTACK_DAMAGE, VAMPIRE_ATTACK_DAMAGE);
+    private static AttributeSupplier.Builder createVampireAttributes() {
+        return Zombie.createAttributes()
+                .add(Attributes.MAX_HEALTH, VAMPIRE_MAX_HEALTH)
+                .add(Attributes.MOVEMENT_SPEED, VAMPIRE_MOVEMENT_SPEED)
+                .add(Attributes.ATTACK_DAMAGE, VAMPIRE_ATTACK_DAMAGE);
     }
 
-    private static DefaultAttributeContainer.Builder createVampiricBatAttributes() {
-        return MobEntity.createMobAttributes()
-                .add(EntityAttributes.MAX_HEALTH, VAMPIRE_MAX_HEALTH);
+    private static AttributeSupplier.Builder createVampiricBatAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, VAMPIRE_MAX_HEALTH);
     }
 
     private static EntityType<VampireEntity> registerVampire() {
         Identifier id = VampirismMod.id("vampire");
-        RegistryKey<EntityType<?>> key = RegistryKey.of(RegistryKeys.ENTITY_TYPE, id);
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id);
         EntityType<VampireEntity> type = EntityType.Builder
-                .create(VampireEntity::new, SpawnGroup.MONSTER)
-                .dimensions(0.6F, 1.95F)
+                .of(VampireEntity::new, MobCategory.MONSTER)
+                .sized(0.6F, 1.95F)
                 .eyeHeight(1.74F)
-                .maxTrackingRange(8)
+                .clientTrackingRange(8)
                 .build(key);
-        return Registry.register(Registries.ENTITY_TYPE, key, type);
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, type);
     }
 
     private static EntityType<VampiricBatEntity> registerVampiricBat() {
         Identifier id = VampirismMod.id("vampiric_bat");
-        RegistryKey<EntityType<?>> key = RegistryKey.of(RegistryKeys.ENTITY_TYPE, id);
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id);
         EntityType<VampiricBatEntity> type = EntityType.Builder
-                .create(VampiricBatEntity::new, SpawnGroup.MONSTER)
-                .dimensions(0.75F, 0.75F)
+                .of(VampiricBatEntity::new, MobCategory.MONSTER)
+                .sized(0.75F, 0.75F)
                 .eyeHeight(0.375F)
-                .maxTrackingRange(8)
+                .clientTrackingRange(8)
                 .build(key);
-        return Registry.register(Registries.ENTITY_TYPE, key, type);
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, type);
     }
 }

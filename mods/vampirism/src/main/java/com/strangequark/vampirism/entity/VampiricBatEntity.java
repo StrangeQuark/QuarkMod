@@ -2,21 +2,21 @@ package com.strangequark.vampirism.entity;
 
 import com.strangequark.vampirism.VampirismMod;
 import com.strangequark.vampirism.vampire.VampireData;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.conversion.EntityConversionContext;
-import net.minecraft.entity.passive.BatEntity;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.ConversionParams;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ambient.Bat;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
-public class VampiricBatEntity extends BatEntity {
+public class VampiricBatEntity extends Bat {
     public static final Identifier TEXTURE = VampirismMod.id("textures/entity/vampiric_bat.png");
     public static final Identifier EYES_TEXTURE = VampirismMod.id("textures/entity/vampiric_bat_eyes.png");
 
@@ -39,22 +39,22 @@ public class VampiricBatEntity extends BatEntity {
     private static final float PASSIVE_HEAL_AMOUNT = 1.0F;
 
     private int fleeTicks;
-    private Vec3d fleeFrom = Vec3d.ZERO;
+    private Vec3 fleeFrom = Vec3.ZERO;
 
-    public VampiricBatEntity(EntityType<? extends BatEntity> entityType, World world) {
+    public VampiricBatEntity(EntityType<? extends Bat> entityType, Level world) {
         super(entityType, world);
     }
 
     public void startFleeingFrom(LivingEntity threat) {
         this.fleeTicks = FLEE_DURATION_TICKS;
-        this.fleeFrom = threat == null ? this.getPos().subtract(this.getRotationVector()) : threat.getPos();
-        this.setRoosting(false);
+        this.fleeFrom = threat == null ? this.position().subtract(this.getLookAngle()) : threat.position();
+        this.setResting(false);
         this.applyFleeVelocity();
     }
 
     @Override
-    protected void mobTick(ServerWorld world) {
-        super.mobTick(world);
+    protected void customServerAiStep(ServerLevel world) {
+        super.customServerAiStep(world);
 
         if (this.fleeTicks <= 0) {
             this.passiveHeal();
@@ -63,14 +63,14 @@ public class VampiricBatEntity extends BatEntity {
         }
 
         this.fleeTicks--;
-        this.setRoosting(false);
+        this.setResting(false);
         this.applyFleeVelocity();
         this.passiveHeal();
     }
 
     @Override
-    protected void writeCustomData(WriteView view) {
-        super.writeCustomData(view);
+    protected void addAdditionalSaveData(ValueOutput view) {
+        super.addAdditionalSaveData(view);
         view.putInt(FLEE_TICKS_KEY, this.fleeTicks);
         view.putDouble(FLEE_FROM_X_KEY, this.fleeFrom.x);
         view.putDouble(FLEE_FROM_Y_KEY, this.fleeFrom.y);
@@ -78,53 +78,53 @@ public class VampiricBatEntity extends BatEntity {
     }
 
     @Override
-    protected void readCustomData(ReadView view) {
-        super.readCustomData(view);
-        this.fleeTicks = view.getInt(FLEE_TICKS_KEY, 0);
-        this.fleeFrom = new Vec3d(
-                view.getDouble(FLEE_FROM_X_KEY, this.getX()),
-                view.getDouble(FLEE_FROM_Y_KEY, this.getY()),
-                view.getDouble(FLEE_FROM_Z_KEY, this.getZ())
+    protected void readAdditionalSaveData(ValueInput view) {
+        super.readAdditionalSaveData(view);
+        this.fleeTicks = view.getIntOr(FLEE_TICKS_KEY, 0);
+        this.fleeFrom = new Vec3(
+                view.getDoubleOr(FLEE_FROM_X_KEY, this.getX()),
+                view.getDoubleOr(FLEE_FROM_Y_KEY, this.getY()),
+                view.getDoubleOr(FLEE_FROM_Z_KEY, this.getZ())
         );
     }
 
     private void applyFleeVelocity() {
-        Vec3d away = this.getPos().subtract(this.fleeFrom.x, this.getY(), this.fleeFrom.z);
-        if (away.horizontalLengthSquared() < 1.0E-4D) {
-            away = this.getRotationVector();
+        Vec3 away = this.position().subtract(this.fleeFrom.x, this.getY(), this.fleeFrom.z);
+        if (away.horizontalDistanceSqr() < 1.0E-4D) {
+            away = this.getLookAngle();
         }
 
-        away = new Vec3d(away.x, 0.0D, away.z).normalize();
-        Vec3d velocity = this.getVelocity()
-                .multiply(MOVEMENT_DAMPING)
-                .add(away.multiply(FLEE_PUSH))
+        away = new Vec3(away.x, 0.0D, away.z).normalize();
+        Vec3 velocity = this.getDeltaMovement()
+                .scale(MOVEMENT_DAMPING)
+                .add(away.scale(FLEE_PUSH))
                 .add(0.0D, FLEE_LIFT, 0.0D);
 
-        double horizontalSpeed = velocity.horizontalLength();
+        double horizontalSpeed = velocity.horizontalDistance();
         if (horizontalSpeed > MAX_HORIZONTAL_SPEED) {
             double scale = MAX_HORIZONTAL_SPEED / horizontalSpeed;
-            velocity = new Vec3d(velocity.x * scale, velocity.y, velocity.z * scale);
+            velocity = new Vec3(velocity.x * scale, velocity.y, velocity.z * scale);
         }
 
-        this.setVelocity(
+        this.setDeltaMovement(
                 velocity.x,
-                MathHelper.clamp(velocity.y, -MAX_DOWNWARD_SPEED, MAX_UPWARD_SPEED),
+                Math.clamp(velocity.y, -MAX_DOWNWARD_SPEED, MAX_UPWARD_SPEED),
                 velocity.z
         );
     }
 
-    private void pursueNearbyPlayer(ServerWorld world) {
+    private void pursueNearbyPlayer(ServerLevel world) {
         if (this.getHealth() <= this.getMaxHealth() * ATTACK_HEALTH_FRACTION) {
             return;
         }
 
-        ServerPlayerEntity target = this.findClosestTargetPlayer(world);
+        ServerPlayer target = this.findClosestTargetPlayer(world);
         if (target == null) {
             return;
         }
 
-        this.setRoosting(false);
-        if (this.squaredDistanceTo(target) <= ATTACK_TRANSFORM_DISTANCE * ATTACK_TRANSFORM_DISTANCE) {
+        this.setResting(false);
+        if (this.distanceToSqr(target) <= ATTACK_TRANSFORM_DISTANCE * ATTACK_TRANSFORM_DISTANCE) {
             this.transformIntoVampire(target);
             return;
         }
@@ -132,12 +132,12 @@ public class VampiricBatEntity extends BatEntity {
         this.applyPursuitVelocity(target);
     }
 
-    private ServerPlayerEntity findClosestTargetPlayer(ServerWorld world) {
-        ServerPlayerEntity closest = null;
+    private ServerPlayer findClosestTargetPlayer(ServerLevel world) {
+        ServerPlayer closest = null;
         double closestDistance = PURSUE_RANGE * PURSUE_RANGE;
 
-        for (ServerPlayerEntity player : world.getPlayers(this::canPursuePlayer)) {
-            double distance = this.squaredDistanceTo(player);
+        for (ServerPlayer player : world.getPlayers(this::canPursuePlayer)) {
+            double distance = this.distanceToSqr(player);
             if (distance < closestDistance) {
                 closest = player;
                 closestDistance = distance;
@@ -147,51 +147,51 @@ public class VampiricBatEntity extends BatEntity {
         return closest;
     }
 
-    private boolean canPursuePlayer(ServerPlayerEntity player) {
+    private boolean canPursuePlayer(ServerPlayer player) {
         return player.isAlive()
                 && !player.isCreative()
                 && !player.isSpectator()
                 && !VampireData.isVampire(player);
     }
 
-    private void applyPursuitVelocity(ServerPlayerEntity target) {
-        Vec3d targetPos = target.getPos().add(0.0D, target.getHeight() * 0.5D, 0.0D);
-        Vec3d direction = targetPos.subtract(this.getPos());
-        if (direction.lengthSquared() < 1.0E-4D) {
+    private void applyPursuitVelocity(ServerPlayer target) {
+        Vec3 targetPos = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
+        Vec3 direction = targetPos.subtract(this.position());
+        if (direction.lengthSqr() < 1.0E-4D) {
             return;
         }
 
         direction = direction.normalize();
-        Vec3d velocity = this.getVelocity()
-                .multiply(MOVEMENT_DAMPING)
-                .add(direction.multiply(PURSUE_PUSH));
+        Vec3 velocity = this.getDeltaMovement()
+                .scale(MOVEMENT_DAMPING)
+                .add(direction.scale(PURSUE_PUSH));
 
-        double horizontalSpeed = velocity.horizontalLength();
+        double horizontalSpeed = velocity.horizontalDistance();
         if (horizontalSpeed > MAX_HORIZONTAL_SPEED) {
             double scale = MAX_HORIZONTAL_SPEED / horizontalSpeed;
-            velocity = new Vec3d(velocity.x * scale, velocity.y, velocity.z * scale);
+            velocity = new Vec3(velocity.x * scale, velocity.y, velocity.z * scale);
         }
 
-        this.setVelocity(
+        this.setDeltaMovement(
                 velocity.x,
-                MathHelper.clamp(velocity.y, -MAX_DOWNWARD_SPEED, MAX_UPWARD_SPEED),
+                Math.clamp(velocity.y, -MAX_DOWNWARD_SPEED, MAX_UPWARD_SPEED),
                 velocity.z
         );
     }
 
     private void passiveHeal() {
-        if (this.age % PASSIVE_HEAL_INTERVAL_TICKS == 0 && this.isAlive() && this.getHealth() < this.getMaxHealth()) {
+        if (this.tickCount % PASSIVE_HEAL_INTERVAL_TICKS == 0 && this.isAlive() && this.getHealth() < this.getMaxHealth()) {
             this.setHealth(Math.min(this.getMaxHealth(), this.getHealth() + PASSIVE_HEAL_AMOUNT));
         }
     }
 
-    private void transformIntoVampire(ServerPlayerEntity target) {
+    private void transformIntoVampire(ServerPlayer target) {
         float remainingHealth = this.getHealth();
-        EntityConversionContext context = EntityConversionContext.create(this, false, true);
-        this.convertTo(ModEntities.VAMPIRE, context, SpawnReason.CONVERSION, vampire -> {
+        ConversionParams context = ConversionParams.single(this, false, true);
+        this.convertTo(ModEntities.VAMPIRE, context, EntitySpawnReason.CONVERSION, vampire -> {
             vampire.setHealth(Math.max(1.0F, Math.min(vampire.getMaxHealth(), remainingHealth)));
             vampire.setTarget(target);
-            vampire.setAttacking(true);
+            vampire.setAggressive(true);
         });
     }
 }

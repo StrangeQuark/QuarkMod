@@ -2,11 +2,11 @@ package com.strangequark.dreamdimension.state;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 public record DreamReturnLocation(String dimension, double x, double y, double z, float yaw, float pitch) {
     public static final Codec<DreamReturnLocation> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -18,15 +18,15 @@ public record DreamReturnLocation(String dimension, double x, double y, double z
             Codec.FLOAT.fieldOf("pitch").forGetter(DreamReturnLocation::pitch)
     ).apply(instance, DreamReturnLocation::new));
 
-    public static DreamReturnLocation of(RegistryKey<World> dimension, Vec3d pos, float yaw, float pitch) {
-        return new DreamReturnLocation(dimension.getValue().toString(), pos.x, pos.y, pos.z, yaw, pitch);
+    public static DreamReturnLocation of(ResourceKey<Level> dimension, Vec3 pos, float yaw, float pitch) {
+        return new DreamReturnLocation(dimension.identifier().toString(), pos.x, pos.y, pos.z, yaw, pitch);
     }
 
-    public RegistryKey<World> dimensionKey() {
-        return RegistryKey.of(RegistryKeys.WORLD, Identifier.of(this.dimension));
+    public ResourceKey<Level> dimensionKey() {
+        return ResourceKey.create(Registries.DIMENSION, Identifier.parse(this.dimension));
     }
 
-    public Vec3d pos() {
-        return new Vec3d(this.x, this.y, this.z);
+    public Vec3 pos() {
+        return new Vec3(this.x, this.y, this.z);
     }
 }

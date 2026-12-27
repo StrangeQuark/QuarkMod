@@ -5,14 +5,13 @@ import com.strangequark.vampirism.vampire.PlayerBatForm;
 import com.strangequark.vampirism.vampire.VampireData;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.PlayerInput;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -32,8 +31,8 @@ public final class PlayerBatFormClient {
         ClientTickEvents.END_CLIENT_TICK.register(PlayerBatFormClient::tick);
     }
 
-    private static void tick(MinecraftClient client) {
-        if (client.player == null || client.world == null) {
+    private static void tick(Minecraft client) {
+        if (client.player == null || client.level == null) {
             lastJumpPressTick = NO_RECENT_JUMP_PRESS;
             wasJumpPressedLastTick = false;
             suppressJumpLiftUntilReleased = false;
@@ -46,21 +45,21 @@ public final class PlayerBatFormClient {
         applyLocalFlight(client.player);
     }
 
-    private static void updatePlayerDimensions(MinecraftClient client) {
-        for (AbstractClientPlayerEntity player : client.world.getPlayers()) {
+    private static void updatePlayerDimensions(Minecraft client) {
+        for (AbstractClientPlayer player : client.level.players()) {
             boolean batForm = VampireData.isBatForm(player);
-            Boolean lastBatForm = LAST_BAT_FORM_BY_PLAYER.put(player.getUuid(), batForm);
+            Boolean lastBatForm = LAST_BAT_FORM_BY_PLAYER.put(player.getUUID(), batForm);
             if (lastBatForm == null || lastBatForm != batForm) {
                 if (lastBatForm != null && player == client.player) {
                     clearUpwardVelocity(player);
                 }
-                player.calculateDimensions();
+                player.refreshDimensions();
             }
         }
     }
 
-    private static void handleJumpToggle(MinecraftClient client) {
-        boolean jumpPressed = client.options.jumpKey.isPressed();
+    private static void handleJumpToggle(Minecraft client) {
+        boolean jumpPressed = client.options.keyJump.isDown();
         boolean jumpPressedThisTick = jumpPressed && !wasJumpPressedLastTick;
         wasJumpPressedLastTick = jumpPressed;
         if (!jumpPressed) {
@@ -72,7 +71,7 @@ public final class PlayerBatFormClient {
             return;
         }
 
-        int tick = client.player.age;
+        int tick = client.player.tickCount;
         if (lastJumpPressTick != NO_RECENT_JUMP_PRESS && tick - lastJumpPressTick > DOUBLE_JUMP_WINDOW_TICKS) {
             lastJumpPressTick = NO_RECENT_JUMP_PRESS;
         }
@@ -91,45 +90,45 @@ public final class PlayerBatFormClient {
         }
     }
 
-    private static boolean canRequestToggle(MinecraftClient client) {
-        return client.currentScreen == null
+    private static boolean canRequestToggle(Minecraft client) {
+        return client.gui.screen() == null
                 && ClientPlayNetworking.canSend(ToggleBatFormPayload.ID)
                 && VampireData.isVampire(client.player)
                 && !client.player.isCreative()
                 && !client.player.isSpectator();
     }
 
-    private static void applyLocalFlight(ClientPlayerEntity player) {
+    private static void applyLocalFlight(LocalPlayer player) {
         if (!VampireData.isBatForm(player)) {
             return;
         }
 
         player.setNoGravity(true);
         player.fallDistance = 0.0D;
-        player.getAbilities().allowFlying = true;
+        player.getAbilities().mayfly = true;
         player.getAbilities().flying = false;
         if (player.isUsingItem()) {
-            player.clearActiveItem();
+            player.stopUsingItem();
         }
 
-        PlayerInput input = player.input.playerInput;
-        Vec3d direction = getFlightDirection(player, input);
-        Vec3d velocity = player.getVelocity().multiply(PlayerBatForm.FLIGHT_DAMPING);
-        if (direction.lengthSquared() > 1.0E-4D) {
-            velocity = velocity.add(direction.normalize().multiply(PlayerBatForm.FLIGHT_ACCELERATION));
+        Input input = player.input.keyPresses;
+        Vec3 direction = getFlightDirection(player, input);
+        Vec3 velocity = player.getDeltaMovement().scale(PlayerBatForm.FLIGHT_DAMPING);
+        if (direction.lengthSqr() > 1.0E-4D) {
+            velocity = velocity.add(direction.normalize().scale(PlayerBatForm.FLIGHT_ACCELERATION));
         }
 
         double maxHorizontalSpeed = input.sprint()
                 ? PlayerBatForm.SPRINT_HORIZONTAL_SPEED
                 : PlayerBatForm.MAX_HORIZONTAL_SPEED;
-        player.setVelocity(clampFlightVelocity(velocity, maxHorizontalSpeed));
+        player.setDeltaMovement(clampFlightVelocity(velocity, maxHorizontalSpeed));
     }
 
-    private static Vec3d getFlightDirection(ClientPlayerEntity player, PlayerInput input) {
-        Vec3d look = player.getRotationVector().normalize();
-        Vec3d horizontalForward = getHorizontalForward(player);
-        Vec3d right = new Vec3d(-horizontalForward.z, 0.0D, horizontalForward.x);
-        Vec3d direction = Vec3d.ZERO;
+    private static Vec3 getFlightDirection(LocalPlayer player, Input input) {
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 horizontalForward = getHorizontalForward(player);
+        Vec3 right = new Vec3(-horizontalForward.z, 0.0D, horizontalForward.x);
+        Vec3 direction = Vec3.ZERO;
 
         if (input.forward()) {
             direction = direction.add(look);
@@ -146,36 +145,36 @@ public final class PlayerBatFormClient {
         if (input.jump() && !suppressJumpLiftUntilReleased) {
             direction = direction.add(0.0D, 1.0D, 0.0D);
         }
-        if (input.sneak()) {
+        if (input.shift()) {
             direction = direction.add(0.0D, -1.0D, 0.0D);
         }
 
         return direction;
     }
 
-    private static Vec3d getHorizontalForward(ClientPlayerEntity player) {
-        float yaw = player.getYaw() * MathHelper.RADIANS_PER_DEGREE;
-        return new Vec3d(-MathHelper.sin(yaw), 0.0D, MathHelper.cos(yaw)).normalize();
+    private static Vec3 getHorizontalForward(LocalPlayer player) {
+        float yaw = player.getYRot() * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(yaw), 0.0D, Mth.cos(yaw)).normalize();
     }
 
-    private static Vec3d clampFlightVelocity(Vec3d velocity, double maxHorizontalSpeed) {
-        double horizontalSpeed = velocity.horizontalLength();
+    private static Vec3 clampFlightVelocity(Vec3 velocity, double maxHorizontalSpeed) {
+        double horizontalSpeed = velocity.horizontalDistance();
         if (horizontalSpeed > maxHorizontalSpeed) {
             double scale = maxHorizontalSpeed / horizontalSpeed;
-            velocity = new Vec3d(velocity.x * scale, velocity.y, velocity.z * scale);
+            velocity = new Vec3(velocity.x * scale, velocity.y, velocity.z * scale);
         }
 
-        return new Vec3d(
+        return new Vec3(
                 velocity.x,
-                MathHelper.clamp(velocity.y, -PlayerBatForm.MAX_DOWNWARD_SPEED, PlayerBatForm.MAX_UPWARD_SPEED),
+                Math.clamp(velocity.y, -PlayerBatForm.MAX_DOWNWARD_SPEED, PlayerBatForm.MAX_UPWARD_SPEED),
                 velocity.z
         );
     }
 
-    private static void clearUpwardVelocity(PlayerEntity player) {
-        Vec3d velocity = player.getVelocity();
+    private static void clearUpwardVelocity(Player player) {
+        Vec3 velocity = player.getDeltaMovement();
         if (velocity.y > 0.0D) {
-            player.setVelocity(velocity.x, 0.0D, velocity.z);
+            player.setDeltaMovement(velocity.x, 0.0D, velocity.z);
         }
         player.fallDistance = 0.0D;
     }

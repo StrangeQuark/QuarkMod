@@ -1,0 +1,11 @@
+{
+  "amount": 2,
+  "random_sequence": "quarkmod:trade_set/mender_of_waking/level_1",
+  "trades": [
+    "quarkmod:mender_of_waking/level_1/1",
+    "quarkmod:mender_of_waking/level_1/2",
+    "quarkmod:mender_of_waking/level_1/3",
+    "quarkmod:mender_of_waking/level_1/4",
+    "quarkmod:mender_of_waking/level_1/5"
+  ]
+}

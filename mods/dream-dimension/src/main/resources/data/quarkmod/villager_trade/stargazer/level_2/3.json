@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 4
+  },
+  "gives": {
+    "id": "minecraft:amethyst_block",
+    "count": 3
+  },
+  "max_uses": 32,
+  "xp": 6,
+  "reputation_discount": 0.05
+}

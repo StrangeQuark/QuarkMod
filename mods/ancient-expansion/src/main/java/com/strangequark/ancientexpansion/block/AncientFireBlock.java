@@ -1,22 +1,22 @@
 package com.strangequark.ancientexpansion.block;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FireBlock;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.block.TntBlock;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldView;
-import net.minecraft.world.tick.ScheduledTickView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.BlockItemTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.level.block.TntBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 public class AncientFireBlock extends FireBlock {
     private static final int MAX_AGE = 15;
@@ -27,48 +27,45 @@ public class AncientFireBlock extends FireBlock {
     private static final int MAX_SPREAD_CHANCE = 70;
     private static final int BURNOUT_AGE = 5;
 
-    public AncientFireBlock(Settings settings) {
+    public AncientFireBlock(Properties settings) {
         super(settings);
     }
 
-    public BlockState getAncientFireState(BlockView world, BlockPos pos) {
-        return getStateForPosition(world, pos);
+    public BlockState getAncientFireState(BlockGetter world, BlockPos pos) {
+        return getStateForPlacement(world, pos);
     }
 
-    public static boolean canPlaceAt(World world, BlockPos pos) {
+    public static boolean canPlaceAt(Level world, BlockPos pos) {
         return world.getBlockState(pos).isAir()
-                && ModBlocks.ANCIENT_FIRE.getAncientFireState(world, pos).canPlaceAt(world, pos);
+                && ModBlocks.ANCIENT_FIRE.getAncientFireState(world, pos).canSurvive(world, pos);
     }
 
     @Override
-    protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-        world.scheduleBlockTick(pos, this, getTickDelay(random));
-        if (!world.getGameRules().getBoolean(GameRules.DO_FIRE_TICK)) {
+    protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+        world.scheduleTick(pos, this, getTickDelay(random));
+        if (!world.canSpreadFireAround(pos)) {
             return;
         }
-        if (!world.getGameRules().getBoolean(GameRules.ALLOW_FIRE_TICKS_AWAY_FROM_PLAYER) && !world.shouldTickBlockAt(pos)) {
-            return;
-        }
-        if (!state.canPlaceAt(world, pos)) {
+        if (!state.canSurvive(world, pos)) {
             world.removeBlock(pos, false);
             return;
         }
-        if (world.isRaining() && isRainingAround(world, pos) && random.nextFloat() < 0.35F) {
+        if (world.isRaining() && isNearRain(world, pos) && random.nextFloat() < 0.35F) {
             world.removeBlock(pos, false);
             return;
         }
 
-        int age = state.get(AGE);
+        int age = state.getValue(AGE);
         int nextAge = Math.min(MAX_AGE, age + random.nextInt(3));
         if (nextAge != age) {
-            state = state.with(AGE, nextAge);
-            world.setBlockState(pos, state, Block.NOTIFY_ALL);
+            state = state.setValue(AGE, nextAge);
+            world.setBlock(pos, state, Block.UPDATE_ALL);
         }
 
         boolean hasFlammableNeighbor = hasFlammableNeighbor(world, pos);
-        boolean hasFlammableBase = isFlammable(world.getBlockState(pos.down()));
+        boolean hasFlammableBase = canBurn(world.getBlockState(pos.below()));
         if (!hasFlammableNeighbor) {
-            if (!hasSolidTop(world, pos.down()) || nextAge > BURNOUT_AGE || random.nextInt(4) == 0) {
+            if (!hasSolidTop(world, pos.below()) || nextAge > BURNOUT_AGE || random.nextInt(4) == 0) {
                 world.removeBlock(pos, false);
             }
             return;
@@ -79,72 +76,72 @@ public class AncientFireBlock extends FireBlock {
         }
 
         for (Direction direction : Direction.values()) {
-            trySpreadTo(world, pos.offset(direction), random, nextAge);
+            trySpreadTo(world, pos.relative(direction), random, nextAge);
         }
         trySpreadAround(world, pos, random, nextAge);
     }
 
     @Override
-    protected BlockState getStateForNeighborUpdate(
+    protected BlockState updateShape(
             BlockState state,
-            WorldView world,
-            ScheduledTickView tickView,
+            LevelReader world,
+            ScheduledTickAccess tickView,
             BlockPos pos,
             Direction direction,
             BlockPos neighborPos,
             BlockState neighborState,
-            Random random
+            RandomSource random
     ) {
-        if (!canPlaceAt(state, world, pos)) {
-            return Blocks.AIR.getDefaultState();
+        if (!canSurvive(state, world, pos)) {
+            return Blocks.AIR.defaultBlockState();
         }
-        return getAncientFireState(world, pos).with(AGE, state.get(AGE));
+        return getAncientFireState(world, pos).setValue(AGE, state.getValue(AGE));
     }
 
     @Override
-    protected void onBlockAdded(BlockState state, World world, BlockPos pos, BlockState oldState, boolean notify) {
-        super.onBlockAdded(state, world, pos, oldState, notify);
-        world.scheduleBlockTick(pos, this, getTickDelay(world.random));
+    protected void onPlace(BlockState state, Level world, BlockPos pos, BlockState oldState, boolean notify) {
+        super.onPlace(state, world, pos, oldState, notify);
+        world.scheduleTick(pos, this, getTickDelay(world.getRandom()));
     }
 
     @Override
-    protected boolean isFlammable(BlockState state) {
-        return getBurnChance(state) > 0;
+    protected boolean canBurn(BlockState state) {
+        return getIgniteOdds(state) > 0;
     }
 
     @Override
-    protected boolean canPlaceAt(BlockState state, WorldView world, BlockPos pos) {
-        return hasSolidTop(world, pos.down()) || hasFlammableNeighbor(world, pos);
+    protected boolean canSurvive(BlockState state, LevelReader world, BlockPos pos) {
+        return hasSolidTop(world, pos.below()) || hasFlammableNeighbor(world, pos);
     }
 
     @Override
-    protected net.minecraft.util.shape.VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return BASE_SHAPE;
+    protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+        return SHAPE;
     }
 
-    private static int getTickDelay(Random random) {
+    private static int getTickDelay(RandomSource random) {
         return MIN_TICK_DELAY + random.nextInt(TICK_DELAY_RANDOM_BOUND);
     }
 
-    private void trySpreadTo(ServerWorld world, BlockPos pos, Random random, int age) {
+    private void trySpreadTo(ServerLevel world, BlockPos pos, RandomSource random, int age) {
         BlockState state = world.getBlockState(pos);
-        int spreadChance = getSpreadChance(state);
+        int spreadChance = getBurnOdds(state);
         if (spreadChance <= 0 || !passesSpreadChance(random, spreadChance, DIRECT_SPREAD_MULTIPLIER)) {
             return;
         }
-        if (world.isRaining() && isRainingAround(world, pos)) {
+        if (world.isRaining() && isNearRain(world, pos)) {
             return;
         }
 
         Block block = state.getBlock();
-        world.setBlockState(pos, getAncientFireState(world, pos).with(AGE, nextSpreadAge(random, age)), Block.NOTIFY_ALL);
+        world.setBlock(pos, getAncientFireState(world, pos).setValue(AGE, nextSpreadAge(random, age)), Block.UPDATE_ALL);
         if (block instanceof TntBlock) {
-            TntBlock.primeTnt(world, pos);
+            TntBlock.prime(world, pos);
         }
     }
 
-    private void trySpreadAround(ServerWorld world, BlockPos origin, Random random, int age) {
-        BlockPos.Mutable pos = new BlockPos.Mutable();
+    private void trySpreadAround(ServerLevel world, BlockPos origin, RandomSource random, int age) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int xOffset = -1; xOffset <= 1; xOffset++) {
             for (int yOffset = -1; yOffset <= 1; yOffset++) {
                 for (int zOffset = -1; zOffset <= 1; zOffset++) {
@@ -152,60 +149,60 @@ public class AncientFireBlock extends FireBlock {
                         continue;
                     }
 
-                    pos.set(origin, xOffset, yOffset, zOffset);
-                    if (!world.isAir(pos) || world.isRaining() && isRainingAround(world, pos)) {
+                    pos.setWithOffset(origin, xOffset, yOffset, zOffset);
+                    if (!world.isEmptyBlock(pos) || world.isRaining() && isNearRain(world, pos)) {
                         continue;
                     }
 
                     int burnChance = getNeighborBurnChance(world, pos);
                     if (burnChance > 0 && passesSpreadChance(random, burnChance, INDIRECT_SPREAD_MULTIPLIER)) {
-                        world.setBlockState(pos, getAncientFireState(world, pos).with(AGE, nextSpreadAge(random, age)), Block.NOTIFY_ALL);
+                        world.setBlock(pos, getAncientFireState(world, pos).setValue(AGE, nextSpreadAge(random, age)), Block.UPDATE_ALL);
                     }
                 }
             }
         }
     }
 
-    private static int nextSpreadAge(Random random, int age) {
+    private static int nextSpreadAge(RandomSource random, int age) {
         return Math.min(MAX_AGE, age + random.nextInt(5) / 4);
     }
 
-    private static boolean passesSpreadChance(Random random, int chance, int multiplier) {
+    private static boolean passesSpreadChance(RandomSource random, int chance, int multiplier) {
         return random.nextInt(100) < Math.min(MAX_SPREAD_CHANCE, chance * multiplier);
     }
 
-    private boolean hasFlammableNeighbor(BlockView world, BlockPos pos) {
+    private boolean hasFlammableNeighbor(BlockGetter world, BlockPos pos) {
         for (Direction direction : Direction.values()) {
-            if (isFlammable(world.getBlockState(pos.offset(direction)))) {
+            if (canBurn(world.getBlockState(pos.relative(direction)))) {
                 return true;
             }
         }
         return false;
     }
 
-    private int getNeighborBurnChance(WorldView world, BlockPos pos) {
+    private int getNeighborBurnChance(LevelReader world, BlockPos pos) {
         int chance = 0;
         for (Direction direction : Direction.values()) {
-            chance = Math.max(chance, getBurnChance(world.getBlockState(pos.offset(direction))));
+            chance = Math.max(chance, getIgniteOdds(world.getBlockState(pos.relative(direction))));
         }
         return chance;
     }
 
-    private static boolean hasSolidTop(BlockView world, BlockPos pos) {
-        return world.getBlockState(pos).isSideSolidFullSquare(world, pos, Direction.UP);
+    private static boolean hasSolidTop(BlockGetter world, BlockPos pos) {
+        return world.getBlockState(pos).isFaceSturdy(world, pos, Direction.UP);
     }
 
-    private static int getBurnChance(BlockState state) {
+    private static int getIgniteOdds(BlockState state) {
         if (isWaterlogged(state)) {
             return 0;
         }
-        if (isFastVegetation(state) || state.isIn(BlockTags.WOOL_CARPETS)) {
+        if (isFastVegetation(state) || state.is(BlockTags.WOOL_CARPETS)) {
             return 60;
         }
-        if (state.isIn(BlockTags.LEAVES) || state.isIn(BlockTags.WOOL) || state.isOf(Blocks.BOOKSHELF) || state.isIn(BlockTags.BEEHIVES)) {
+        if (state.is(BlockTags.LEAVES) || state.is(BlockTags.WOOL) || state.is(Blocks.BOOKSHELF) || state.is(BlockTags.BEEHIVES)) {
             return 30;
         }
-        if (state.isOf(Blocks.TNT) || state.isOf(Blocks.VINE) || state.isOf(Blocks.GLOW_LICHEN) || state.isIn(BlockTags.CAVE_VINES)) {
+        if (state.is(Blocks.TNT) || state.is(Blocks.VINE) || state.is(Blocks.GLOW_LICHEN) || state.is(BlockTags.CAVE_VINES)) {
             return 15;
         }
         if (isWoodenBlock(state) || isSlowFuel(state)) {
@@ -214,18 +211,18 @@ public class AncientFireBlock extends FireBlock {
         return 0;
     }
 
-    private static int getSpreadChance(BlockState state) {
+    private static int getBurnOdds(BlockState state) {
         if (isWaterlogged(state)) {
             return 0;
         }
-        if (isFastVegetation(state) || state.isOf(Blocks.TNT) || state.isOf(Blocks.VINE) || state.isOf(Blocks.GLOW_LICHEN)) {
+        if (isFastVegetation(state) || state.is(Blocks.TNT) || state.is(Blocks.VINE) || state.is(Blocks.GLOW_LICHEN)) {
             return 100;
         }
-        if (state.isIn(BlockTags.LEAVES) || state.isIn(BlockTags.WOOL) || state.isIn(BlockTags.CAVE_VINES)) {
+        if (state.is(BlockTags.LEAVES) || state.is(BlockTags.WOOL) || state.is(BlockTags.CAVE_VINES)) {
             return 60;
         }
-        if (isWoodenBlock(state) || state.isIn(BlockTags.WOOL_CARPETS) || state.isOf(Blocks.BOOKSHELF)
-                || state.isOf(Blocks.HAY_BLOCK) || state.isOf(Blocks.TARGET) || state.isIn(BlockTags.BEEHIVES)) {
+        if (isWoodenBlock(state) || state.is(BlockTags.WOOL_CARPETS) || state.is(Blocks.BOOKSHELF)
+                || state.is(Blocks.HAY_BLOCK) || state.is(Blocks.TARGET) || state.is(BlockTags.BEEHIVES)) {
             return 20;
         }
         if (isSlowFuel(state)) {
@@ -235,54 +232,54 @@ public class AncientFireBlock extends FireBlock {
     }
 
     private static boolean isWaterlogged(BlockState state) {
-        return state.contains(Properties.WATERLOGGED) && state.get(Properties.WATERLOGGED);
+        return state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED);
     }
 
     private static boolean isWoodenBlock(BlockState state) {
-        return state.isIn(BlockTags.PLANKS)
-                || state.isIn(BlockTags.WOODEN_STAIRS)
-                || state.isIn(BlockTags.WOODEN_SLABS)
-                || state.isIn(BlockTags.WOODEN_FENCES)
-                || state.isIn(BlockTags.FENCE_GATES)
-                || state.isIn(BlockTags.WOODEN_DOORS)
-                || state.isIn(BlockTags.WOODEN_TRAPDOORS)
-                || state.isIn(BlockTags.WOODEN_BUTTONS)
-                || state.isIn(BlockTags.WOODEN_PRESSURE_PLATES);
+        return state.is(BlockTags.PLANKS)
+                || state.is(BlockTags.WOODEN_STAIRS)
+                || state.is(BlockTags.WOODEN_SLABS)
+                || state.is(BlockTags.WOODEN_FENCES)
+                || state.is(BlockTags.FENCE_GATES)
+                || state.is(BlockTags.WOODEN_DOORS)
+                || state.is(BlockTags.WOODEN_TRAPDOORS)
+                || state.is(BlockTags.WOODEN_BUTTONS)
+                || state.is(BlockTags.WOODEN_PRESSURE_PLATES);
     }
 
     private static boolean isSlowFuel(BlockState state) {
-        return state.isIn(BlockTags.LOGS_THAT_BURN)
-                || state.isIn(BlockTags.BAMBOO_BLOCKS)
-                || state.isOf(Blocks.MANGROVE_ROOTS)
-                || state.isOf(Blocks.COAL_BLOCK);
+        return state.is(BlockItemTags.LOGS_THAT_BURN.block())
+                || state.is(BlockTags.BAMBOO_BLOCKS)
+                || state.is(Blocks.MANGROVE_ROOTS)
+                || state.is(Blocks.COAL_BLOCK);
     }
 
     private static boolean isFastVegetation(BlockState state) {
-        return state.isIn(BlockTags.FLOWERS)
-                || state.isIn(BlockTags.SAPLINGS)
-                || state.isOf(Blocks.SHORT_GRASS)
-                || state.isOf(Blocks.TALL_GRASS)
-                || state.isOf(Blocks.FERN)
-                || state.isOf(Blocks.LARGE_FERN)
-                || state.isOf(Blocks.DEAD_BUSH)
-                || state.isOf(Blocks.BUSH)
-                || state.isOf(Blocks.SHORT_DRY_GRASS)
-                || state.isOf(Blocks.TALL_DRY_GRASS)
-                || state.isOf(Blocks.SWEET_BERRY_BUSH)
-                || state.isOf(Blocks.BAMBOO)
-                || state.isOf(Blocks.SCAFFOLDING)
-                || state.isOf(Blocks.CAVE_VINES)
-                || state.isOf(Blocks.CAVE_VINES_PLANT)
-                || state.isOf(Blocks.AZALEA)
-                || state.isOf(Blocks.FLOWERING_AZALEA)
-                || state.isOf(Blocks.PALE_MOSS_BLOCK)
-                || state.isOf(Blocks.PALE_MOSS_CARPET)
-                || state.isOf(Blocks.PALE_HANGING_MOSS)
-                || state.isOf(Blocks.SPORE_BLOSSOM)
-                || state.isOf(Blocks.BIG_DRIPLEAF)
-                || state.isOf(Blocks.BIG_DRIPLEAF_STEM)
-                || state.isOf(Blocks.SMALL_DRIPLEAF)
-                || state.isOf(Blocks.HANGING_ROOTS)
-                || state.isOf(Blocks.FIREFLY_BUSH);
+        return state.is(BlockTags.FLOWERS)
+                || state.is(BlockTags.SAPLINGS)
+                || state.is(Blocks.SHORT_GRASS)
+                || state.is(Blocks.TALL_GRASS)
+                || state.is(Blocks.FERN)
+                || state.is(Blocks.LARGE_FERN)
+                || state.is(Blocks.DEAD_BUSH)
+                || state.is(Blocks.BUSH)
+                || state.is(Blocks.SHORT_DRY_GRASS)
+                || state.is(Blocks.TALL_DRY_GRASS)
+                || state.is(Blocks.SWEET_BERRY_BUSH)
+                || state.is(Blocks.BAMBOO)
+                || state.is(Blocks.SCAFFOLDING)
+                || state.is(Blocks.CAVE_VINES)
+                || state.is(Blocks.CAVE_VINES_PLANT)
+                || state.is(Blocks.AZALEA)
+                || state.is(Blocks.FLOWERING_AZALEA)
+                || state.is(Blocks.PALE_MOSS_BLOCK)
+                || state.is(Blocks.PALE_MOSS_CARPET)
+                || state.is(Blocks.PALE_HANGING_MOSS)
+                || state.is(Blocks.SPORE_BLOSSOM)
+                || state.is(Blocks.BIG_DRIPLEAF)
+                || state.is(Blocks.BIG_DRIPLEAF_STEM)
+                || state.is(Blocks.SMALL_DRIPLEAF)
+                || state.is(Blocks.HANGING_ROOTS)
+                || state.is(Blocks.FIREFLY_BUSH);
     }
 }

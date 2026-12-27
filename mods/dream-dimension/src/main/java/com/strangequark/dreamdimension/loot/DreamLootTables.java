@@ -1,25 +1,24 @@
 package com.strangequark.dreamdimension.loot;
 
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.WrittenBookContentComponent;
-import net.minecraft.item.Items;
-import net.minecraft.loot.LootPool;
-import net.minecraft.loot.LootTables;
-import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.entry.LeafEntry;
-import net.minecraft.loot.function.SetComponentsLootFunction;
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.RawFilteredPair;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.network.Filterable;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.UniformContainerBase;
+import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import java.util.ArrayList;
 import java.util.List;
 
 public final class DreamLootTables {
-    private static final Identifier ENCHANTING_FONT = Identifier.ofVanilla("alt");
+    private static final Identifier ENCHANTING_FONT = Identifier.withDefaultNamespace("alt");
     private static final String BOOK_TITLE = "Alchemist notes";
     private static final String BOOK_AUTHOR = "Unknown";
     private static final Recipe DREAM_RECIPE = new Recipe(
@@ -54,46 +53,46 @@ public final class DreamLootTables {
 
     public static void register() {
         LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-            if (source.isBuiltin() && key.equals(LootTables.STRONGHOLD_LIBRARY_CHEST)) {
-                tableBuilder.pool(alchemistNotesPool());
+            if (source.isBuiltin() && key.equals(BuiltInLootTables.STRONGHOLD_LIBRARY)) {
+                tableBuilder.withPool(alchemistNotesPool());
             }
         });
     }
 
     private static LootPool.Builder alchemistNotesPool() {
-        LootPool.Builder pool = LootPool.builder()
-                .rolls(ConstantLootNumberProvider.create(1));
+        LootPool.Builder pool = LootPool.lootPool()
+                .setRolls(ContextIntProviders.exactly(1));
 
         for (List<Recipe> recipes : RECIPE_VARIANTS) {
-            pool.with(alchemistNotesEntry(recipes));
+            pool.add(alchemistNotesEntry(recipes));
         }
 
         return pool;
     }
 
-    private static LeafEntry.Builder<?> alchemistNotesEntry(List<Recipe> recipes) {
-        return ItemEntry.builder(Items.WRITTEN_BOOK)
-                .apply(SetComponentsLootFunction.builder(
-                        DataComponentTypes.CUSTOM_NAME,
+    private static UniformContainerBase.Builder<?> alchemistNotesEntry(List<Recipe> recipes) {
+        return LootItem.lootTableItem(Items.WRITTEN_BOOK)
+                .apply(SetComponentsFunction.setComponent(
+                        DataComponents.CUSTOM_NAME,
                         enchantingText(BOOK_TITLE)
                 ))
-                .apply(SetComponentsLootFunction.builder(
-                        DataComponentTypes.WRITTEN_BOOK_CONTENT,
+                .apply(SetComponentsFunction.setComponent(
+                        DataComponents.WRITTEN_BOOK_CONTENT,
                         bookContent(recipes)
                 ));
     }
 
-    private static WrittenBookContentComponent bookContent(List<Recipe> recipes) {
-        List<RawFilteredPair<Text>> pages = new ArrayList<>();
+    private static WrittenBookContent bookContent(List<Recipe> recipes) {
+        List<Filterable<Component>> pages = new ArrayList<>();
 
         for (Recipe recipe : recipes) {
-            pages.add(RawFilteredPair.of(recipePage(recipe)));
+            pages.add(Filterable.passThrough(recipePage(recipe)));
         }
 
-        pages.add(RawFilteredPair.of(recipePage(DREAM_RECIPE)));
+        pages.add(Filterable.passThrough(recipePage(DREAM_RECIPE)));
 
-        return new WrittenBookContentComponent(
-                RawFilteredPair.of(BOOK_TITLE),
+        return new WrittenBookContent(
+                Filterable.passThrough(BOOK_TITLE),
                 BOOK_AUTHOR,
                 0,
                 List.copyOf(pages),
@@ -101,10 +100,10 @@ public final class DreamLootTables {
         );
     }
 
-    private static Text recipePage(Recipe recipe) {
-        MutableText page = Text.empty();
+    private static Component recipePage(Recipe recipe) {
+        MutableComponent page = Component.empty();
         if (recipe.name().equals(DREAM_RECIPE.name())) {
-            page.append(Text.literal(recipe.name()));
+            page.append(Component.literal(recipe.name()));
         } else {
             page.append(enchantingText(recipe.name()));
         }
@@ -114,7 +113,7 @@ public final class DreamLootTables {
         return page;
     }
 
-    private static void appendRecipeChain(MutableText page, List<String> steps) {
+    private static void appendRecipeChain(MutableComponent page, List<String> steps) {
         for (int i = 0; i < steps.size(); i++) {
             if (i > 0) {
                 page.append(" -> ");
@@ -123,8 +122,8 @@ public final class DreamLootTables {
         }
     }
 
-    private static MutableText enchantingText(String text) {
-        return Text.literal(text).styled(style -> style.withFont(ENCHANTING_FONT));
+    private static MutableComponent enchantingText(String text) {
+        return Component.literal(text).withStyle(style -> style.withFont(new net.minecraft.network.chat.FontDescription.Resource(ENCHANTING_FONT)));
     }
 
     private record Recipe(String name, List<String> steps) {

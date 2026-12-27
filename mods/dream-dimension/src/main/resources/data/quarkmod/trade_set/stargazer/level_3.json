@@ -1,0 +1,8 @@
+{
+  "amount": 2,
+  "random_sequence": "quarkmod:trade_set/stargazer/level_3",
+  "trades": [
+    "quarkmod:stargazer/level_3/1",
+    "quarkmod:stargazer/level_3/2"
+  ]
+}

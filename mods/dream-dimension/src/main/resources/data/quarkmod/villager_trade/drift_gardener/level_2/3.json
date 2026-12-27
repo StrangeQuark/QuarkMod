@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 8
+  },
+  "gives": {
+    "id": "minecraft:chorus_fruit",
+    "count": 6
+  },
+  "max_uses": 24,
+  "xp": 8,
+  "reputation_discount": 0.05
+}

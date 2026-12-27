@@ -4,7 +4,7 @@ import com.strangequark.dreamdimension.DreamDimensionMod;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 public final class ModAttachments {
     public static final AttachmentType<DreamState> DREAM_STATE = AttachmentRegistry.create(
@@ -28,23 +28,23 @@ public final class ModAttachments {
     public static void registerAttachments() {
     }
 
-    public static DreamState getDreamState(ServerPlayerEntity player) {
+    public static DreamState getDreamState(ServerPlayer player) {
         return ((AttachmentTarget) player).getAttachedOrCreate(DREAM_STATE);
     }
 
-    public static void setDreamState(ServerPlayerEntity player, DreamState state) {
+    public static void setDreamState(ServerPlayer player, DreamState state) {
         ((AttachmentTarget) player).setAttached(DREAM_STATE, state);
     }
 
-    public static void clearDreamState(ServerPlayerEntity player) {
+    public static void clearDreamState(ServerPlayer player) {
         ((AttachmentTarget) player).setAttached(DREAM_STATE, DreamState.empty());
     }
 
-    public static DreamInventoryState getDreamInventoryState(ServerPlayerEntity player) {
+    public static DreamInventoryState getDreamInventoryState(ServerPlayer player) {
         return ((AttachmentTarget) player).getAttachedOrCreate(DREAM_INVENTORY_STATE);
     }
 
-    public static void setDreamInventoryState(ServerPlayerEntity player, DreamInventoryState state) {
+    public static void setDreamInventoryState(ServerPlayer player, DreamInventoryState state) {
         ((AttachmentTarget) player).setAttached(DREAM_INVENTORY_STATE, state);
     }
 }

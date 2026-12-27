@@ -1,18 +1,17 @@
 package com.strangequark.lootexpansion.grappling.item;
 
 import com.strangequark.lootexpansion.LootExpansionMod;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ToolMaterial;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Rarity;
-
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.ToolMaterial;
 import java.util.List;
 import java.util.function.Function;
 
@@ -36,19 +35,19 @@ public final class ModItems {
     public static final GrapplingHookItem NETHERITE_GRAPPLING_HOOK = register(
             "netherite_grappling_hook",
             GrapplingHookItem::new,
-            hookSettings(NETHERITE_HOOK_DURABILITY, ToolMaterial.NETHERITE.enchantmentValue()).fireproof().rarity(Rarity.EPIC)
+            hookSettings(NETHERITE_HOOK_DURABILITY, ToolMaterial.NETHERITE.enchantmentValue()).fireResistant().rarity(Rarity.EPIC)
     );
 
     public static final Item GRAPPLING_HOOK_REEL = register(
             "grappling_hook_reel",
             Item::new,
-            new Item.Settings().maxCount(16)
+            new Item.Properties().stacksTo(16)
     );
 
     public static final GrapplingCrossbowItem GRAPPLING_CROSSBOW = register(
             "grappling_crossbow",
             GrapplingCrossbowItem::new,
-            new Item.Settings().maxCount(1).maxDamage(465).enchantable(GRAPPLING_CROSSBOW_ENCHANTABILITY)
+            new Item.Properties().stacksTo(1).durability(465).enchantable(GRAPPLING_CROSSBOW_ENCHANTABILITY)
     );
 
     public static final List<GrapplingHookItem> GRAPPLING_HOOKS = List.of(
@@ -65,12 +64,12 @@ public final class ModItems {
     }
 
     public static void registerModItems() {
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> {
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             for (GrapplingHookItem hook : GRAPPLING_HOOKS) {
-                entries.add(hook);
+                entries.accept(hook);
             }
-            entries.add(GRAPPLING_HOOK_REEL);
-            entries.add(GRAPPLING_CROSSBOW);
+            entries.accept(GRAPPLING_HOOK_REEL);
+            entries.accept(GRAPPLING_CROSSBOW);
         });
     }
 
@@ -82,14 +81,14 @@ public final class ModItems {
         return register(name, GrapplingHookItem::new, hookSettings(durability, enchantability));
     }
 
-    private static Item.Settings hookSettings(int durability, int enchantability) {
-        return new Item.Settings().maxDamage(durability).enchantable(enchantability);
+    private static Item.Properties hookSettings(int durability, int enchantability) {
+        return new Item.Properties().durability(durability).enchantable(enchantability);
     }
 
-    private static <T extends Item> T register(String name, Function<Item.Settings, T> factory, Item.Settings settings) {
+    private static <T extends Item> T register(String name, Function<Item.Properties, T> factory, Item.Properties settings) {
         Identifier id = LootExpansionMod.id(name);
-        RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
-        T item = factory.apply(settings.registryKey(key));
-        return Registry.register(Registries.ITEM, key, item);
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
+        T item = factory.apply(settings.setId(key));
+        return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 }

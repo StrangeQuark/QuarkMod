@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:gold_ingot",
+    "count": 4
+  },
+  "gives": {
+    "id": "minecraft:emerald"
+  },
+  "max_uses": 48,
+  "xp": 3,
+  "reputation_discount": 0.05
+}

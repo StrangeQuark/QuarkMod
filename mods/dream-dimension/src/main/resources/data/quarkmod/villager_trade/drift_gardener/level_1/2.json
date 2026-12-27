@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:glow_berries",
+    "count": 10
+  },
+  "gives": {
+    "id": "minecraft:emerald"
+  },
+  "max_uses": 48,
+  "xp": 2,
+  "reputation_discount": 0.05
+}

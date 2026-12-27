@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "com.strangequark.ancientexpansion.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"AbstractBlockWorldbreakerMixin",
 		"AnvilScreenHandlerAncientEnchantmentsMixin",

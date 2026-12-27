@@ -4,50 +4,55 @@ import com.strangequark.ancientexpansion.item.ModItems;
 import com.strangequark.ancientexpansion.network.EchoProspectorPayload;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.tags.BlockItemTags;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.MobSpawnerBlockEntity;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifierSlot;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.SpawnEggItem;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -85,12 +90,12 @@ public final class AncientEnchantmentLogic {
     private static final double WARBOUND_PULSE_RADIUS = 4.5D;
     private static final float SOUL_SIPHON_HEAL_AMOUNT = 4.0F;
     private static final float TROPHY_RITE_HEAD_DROP_CHANCE = 0.2F;
-    private static final Set<RegistryKey<Enchantment>> ANCIENT_PICKAXE_ONLY_ENCHANTMENTS = Set.of(
+    private static final Set<ResourceKey<Enchantment>> ANCIENT_PICKAXE_ONLY_ENCHANTMENTS = Set.of(
             ModEnchantments.RELIC_EFFICIENCY,
             ModEnchantments.ECHO_PROSPECTOR,
             ModEnchantments.WORLDBREAKER
     );
-    private static final Set<RegistryKey<Enchantment>> ANCIENT_SWORD_ONLY_ENCHANTMENTS = Set.of(
+    private static final Set<ResourceKey<Enchantment>> ANCIENT_SWORD_ONLY_ENCHANTMENTS = Set.of(
             ModEnchantments.WARBOUND,
             ModEnchantments.SOUL_SIPHON,
             ModEnchantments.TROPHY_RITE
@@ -125,7 +130,7 @@ public final class AncientEnchantmentLogic {
             Blocks.RAW_COPPER_BLOCK,
             Blocks.RAW_IRON_BLOCK,
             Blocks.RAW_GOLD_BLOCK,
-            Blocks.COPPER_BLOCK,
+            Blocks.COPPER_BLOCK.weathering().unaffected(),
             Blocks.IRON_BLOCK,
             Blocks.GOLD_BLOCK,
             Blocks.DIAMOND_BLOCK,
@@ -148,10 +153,10 @@ public final class AncientEnchantmentLogic {
     public static void register() {
         PlayerBlockBreakEvents.AFTER.register(AncientEnchantmentLogic::afterBlockBreak);
         ServerLivingEntityEvents.AFTER_DEATH.register(AncientEnchantmentLogic::afterEntityDeath);
-        ServerTickEvents.END_WORLD_TICK.register(AncientEnchantmentLogic::clearExpiredEchoMarkers);
+        ServerTickEvents.END_LEVEL_TICK.register(AncientEnchantmentLogic::clearExpiredEchoMarkers);
     }
 
-    public static boolean hasEnchantment(ItemStack stack, RegistryKey<Enchantment> enchantment) {
+    public static boolean hasEnchantment(ItemStack stack, ResourceKey<Enchantment> enchantment) {
         if (stack == null || stack.isEmpty()) {
             return false;
         }
@@ -162,10 +167,10 @@ public final class AncientEnchantmentLogic {
             return false;
         }
 
-        return EnchantmentHelper.getEnchantments(stack)
-                .getEnchantments()
+        return EnchantmentHelper.getEnchantmentsForCrafting(stack)
+                .keySet()
                 .stream()
-                .map(RegistryEntry::getKey)
+                .map(Holder::unwrapKey)
                 .flatMap(Optional::stream)
                 .anyMatch(enchantment::equals);
     }
@@ -173,56 +178,56 @@ public final class AncientEnchantmentLogic {
     public static boolean hasInvalidAncientEnchantments(ItemStack stack) {
         if (stack == null
                 || stack.isEmpty()
-                || stack.isOf(net.minecraft.item.Items.ENCHANTED_BOOK)) {
+                || stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) {
             return false;
         }
 
         if (ModItems.isAncientSword(stack)) {
-            return EnchantmentHelper.getEnchantments(stack)
-                    .getEnchantments()
+            return EnchantmentHelper.getEnchantmentsForCrafting(stack)
+                    .keySet()
                     .stream()
-                    .map(RegistryEntry::getKey)
+                    .map(Holder::unwrapKey)
                     .anyMatch(key -> key.filter(ANCIENT_SWORD_ONLY_ENCHANTMENTS::contains).isEmpty());
         }
 
         if (ModItems.isAncientPickaxe(stack)) {
-            return EnchantmentHelper.getEnchantments(stack)
-                    .getEnchantments()
+            return EnchantmentHelper.getEnchantmentsForCrafting(stack)
+                    .keySet()
                     .stream()
                     .anyMatch(AncientEnchantmentLogic::isAncientSwordOnlyEnchantment);
         }
 
-        return EnchantmentHelper.getEnchantments(stack)
-                .getEnchantments()
+        return EnchantmentHelper.getEnchantmentsForCrafting(stack)
+                .keySet()
                 .stream()
                 .anyMatch(AncientEnchantmentLogic::isAncientItemOnlyEnchantment);
     }
 
-    public static boolean isAncientPickaxeOnlyEnchantment(RegistryKey<Enchantment> enchantment) {
+    public static boolean isAncientPickaxeOnlyEnchantment(ResourceKey<Enchantment> enchantment) {
         return ANCIENT_PICKAXE_ONLY_ENCHANTMENTS.contains(enchantment);
     }
 
-    public static boolean isAncientSwordOnlyEnchantment(RegistryKey<Enchantment> enchantment) {
+    public static boolean isAncientSwordOnlyEnchantment(ResourceKey<Enchantment> enchantment) {
         return ANCIENT_SWORD_ONLY_ENCHANTMENTS.contains(enchantment);
     }
 
-    private static boolean isAncientPickaxeOnlyEnchantment(RegistryEntry<Enchantment> enchantment) {
-        return enchantment.getKey()
+    private static boolean isAncientPickaxeOnlyEnchantment(Holder<Enchantment> enchantment) {
+        return enchantment.unwrapKey()
                 .filter(ANCIENT_PICKAXE_ONLY_ENCHANTMENTS::contains)
                 .isPresent();
     }
 
-    private static boolean isAncientSwordOnlyEnchantment(RegistryEntry<Enchantment> enchantment) {
-        return enchantment.getKey()
+    private static boolean isAncientSwordOnlyEnchantment(Holder<Enchantment> enchantment) {
+        return enchantment.unwrapKey()
                 .filter(ANCIENT_SWORD_ONLY_ENCHANTMENTS::contains)
                 .isPresent();
     }
 
-    private static boolean isAncientItemOnlyEnchantment(RegistryEntry<Enchantment> enchantment) {
+    private static boolean isAncientItemOnlyEnchantment(Holder<Enchantment> enchantment) {
         return isAncientPickaxeOnlyEnchantment(enchantment) || isAncientSwordOnlyEnchantment(enchantment);
     }
 
-    public static boolean releaseWarboundPulse(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
+    public static boolean releaseWarboundPulse(ServerLevel world, ServerPlayer player, ItemStack stack) {
         if (!ModItems.isAncientSword(stack) || !hasEnchantment(stack, ModEnchantments.WARBOUND)) {
             return false;
         }
@@ -231,27 +236,27 @@ public final class AncientEnchantmentLogic {
         if (charges <= 0) {
             return false;
         }
-        if (player.getItemCooldownManager().isCoolingDown(stack)) {
+        if (player.getCooldowns().isOnCooldown(stack)) {
             return true;
         }
 
         setWarboundCharges(stack, charges - 1);
         syncWarboundAttributes(stack);
-        player.getItemCooldownManager().set(stack, WARBOUND_PULSE_COOLDOWN_TICKS);
+        player.getCooldowns().addCooldown(stack, WARBOUND_PULSE_COOLDOWN_TICKS);
 
-        DamageSource damageSource = player.getDamageSources().playerAttack(player);
-        Box box = player.getBoundingBox().expand(WARBOUND_PULSE_RADIUS);
-        for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, box, target -> isWarboundPulseTarget(player, target))) {
-            Vec3d knockback = target.getPos().subtract(player.getPos());
-            if (target.damage(world, damageSource, WARBOUND_PULSE_DAMAGE)) {
-                target.takeKnockback(0.8D, -knockback.x, -knockback.z);
+        DamageSource damageSource = player.damageSources().playerAttack(player);
+        AABB box = player.getBoundingBox().inflate(WARBOUND_PULSE_RADIUS);
+        for (LivingEntity target : world.getEntitiesOfClass(LivingEntity.class, box, target -> isWarboundPulseTarget(player, target))) {
+            Vec3 knockback = target.position().subtract(player.position());
+            if (target.hurtServer(world, damageSource, WARBOUND_PULSE_DAMAGE)) {
+                target.knockback(0.8D, -knockback.x, -knockback.z, damageSource, WARBOUND_PULSE_DAMAGE);
             }
         }
 
-        world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1.0F, 0.65F);
-        world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BLOCK_SCULK_SHRIEKER_SHRIEK, SoundCategory.PLAYERS, 0.35F, 1.4F);
-        world.spawnParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), player.getBodyY(0.5D), player.getZ(), 8, 1.8D, 0.2D, 1.8D, 0.0D);
-        world.spawnParticles(ParticleTypes.ENCHANT, player.getX(), player.getBodyY(0.5D), player.getZ(), 48, 2.2D, 0.7D, 2.2D, 0.08D);
+        world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 0.65F);
+        world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.PLAYERS, 0.35F, 1.4F);
+        world.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX(), player.getY(0.5D), player.getZ(), 8, 1.8D, 0.2D, 1.8D, 0.0D);
+        world.sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY(0.5D), player.getZ(), 48, 2.2D, 0.7D, 2.2D, 0.08D);
         return true;
     }
 
@@ -261,9 +266,9 @@ public final class AncientEnchantmentLogic {
         }
 
         int charges = hasEnchantment(stack, ModEnchantments.WARBOUND) ? warboundCharges(stack) : 0;
-        AttributeModifiersComponent attributes = ancientSwordAttributes(charges);
-        if (!attributes.equals(stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT))) {
-            stack.set(DataComponentTypes.ATTRIBUTE_MODIFIERS, attributes);
+        ItemAttributeModifiers attributes = ancientSwordAttributes(charges);
+        if (!attributes.equals(stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY))) {
+            stack.set(DataComponents.ATTRIBUTE_MODIFIERS, attributes);
         }
     }
 
@@ -275,54 +280,54 @@ public final class AncientEnchantmentLogic {
         if (warboundCharges(stack) >= WARBOUND_MAX_CHARGES) {
             return 13;
         }
-        return MathHelper.clamp(Math.round((float) warboundKillProgress(stack) * 13.0F / WARBOUND_KILLS_PER_CHARGE), 1, 13);
+        return Math.clamp(Math.round((float) warboundKillProgress(stack) * 13.0F / WARBOUND_KILLS_PER_CHARGE), 1, 13);
     }
 
     public static int warboundItemBarColor(ItemStack stack) {
         float chargeRatio = (float) warboundCharges(stack) / WARBOUND_MAX_CHARGES;
-        return MathHelper.hsvToRgb(0.58F + chargeRatio * 0.22F, 0.85F, 1.0F);
+        return Mth.hsvToRgb(0.58F + chargeRatio * 0.22F, 0.85F, 1.0F);
     }
 
-    public static void appendWarboundTooltip(ItemStack stack, Consumer<Text> textConsumer) {
+    public static void appendWarboundTooltip(ItemStack stack, Consumer<Component> textConsumer) {
         if (!ModItems.isAncientSword(stack) || !hasEnchantment(stack, ModEnchantments.WARBOUND)) {
             return;
         }
 
-        textConsumer.accept(Text.translatable(
+        textConsumer.accept(Component.translatable(
                 "tooltip.quarkmod.warbound_charges",
                 warboundCharges(stack),
                 WARBOUND_MAX_CHARGES
-        ).formatted(Formatting.DARK_AQUA));
+        ).withStyle(ChatFormatting.DARK_AQUA));
         if (warboundCharges(stack) < WARBOUND_MAX_CHARGES) {
-            textConsumer.accept(Text.translatable(
+            textConsumer.accept(Component.translatable(
                     "tooltip.quarkmod.warbound_progress",
                     warboundKillProgress(stack),
                     WARBOUND_KILLS_PER_CHARGE
-            ).formatted(Formatting.GRAY));
+            ).withStyle(ChatFormatting.GRAY));
         }
     }
 
-    public static boolean canWorldbreak(PlayerEntity player, BlockState state) {
+    public static boolean canWorldbreak(Player player, BlockState state) {
         return player != null
                 && state != null
-                && ModItems.isAncientPickaxe(player.getMainHandStack())
-                && hasEnchantment(player.getMainHandStack(), ModEnchantments.WORLDBREAKER)
+                && ModItems.isAncientPickaxe(player.getMainHandItem())
+                && hasEnchantment(player.getMainHandItem(), ModEnchantments.WORLDBREAKER)
                 && !WORLDBREAKER_EXCLUDED_BLOCKS.contains(state.getBlock());
     }
 
-    public static float worldbreakerMiningDelta(BlockState state, PlayerEntity player) {
+    public static float worldbreakerMiningDelta(BlockState state, Player player) {
         float hardness = worldbreakerHardness(state);
-        return player.getBlockBreakingSpeed(state) / hardness / 30.0F;
+        return player.getDestroySpeed(state) / hardness / 30.0F;
     }
 
-    public static float relicEfficiencyBonus(PlayerEntity player, BlockState state) {
-        ItemStack stack = player.getMainHandStack();
+    public static float relicEfficiencyBonus(Player player, BlockState state) {
+        ItemStack stack = player.getMainHandItem();
         if (!ModItems.isAncientPickaxe(stack) || !hasEnchantment(stack, ModEnchantments.RELIC_EFFICIENCY)) {
             return 0.0F;
         }
 
-        MiningStreak streak = RELIC_EFFICIENCY_STREAKS.get(player.getUuid());
-        Identifier blockId = Registries.BLOCK.getId(state.getBlock());
+        MiningStreak streak = RELIC_EFFICIENCY_STREAKS.get(player.getUUID());
+        Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (streak == null || !streak.blockId().equals(blockId)) {
             return 0.0F;
         }
@@ -331,39 +336,39 @@ public final class AncientEnchantmentLogic {
         return cappedStreak * RELIC_EFFICIENCY_SPEED_PER_BLOCK;
     }
 
-    public static boolean emitEchoProspectorPulse(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
+    public static boolean emitEchoProspectorPulse(ServerLevel world, ServerPlayer player, ItemStack stack) {
         if (!ModItems.isAncientPickaxe(stack) || !hasEnchantment(stack, ModEnchantments.ECHO_PROSPECTOR)) {
             return false;
         }
-        if (player.getItemCooldownManager().isCoolingDown(stack)) {
+        if (player.getCooldowns().isOnCooldown(stack)) {
             return true;
         }
 
         List<BlockPos> markers = new ArrayList<>(ECHO_MARKER_LIMIT);
-        BlockPos center = player.getBlockPos();
-        BlockPos.Mutable pos = new BlockPos.Mutable();
+        BlockPos center = player.blockPosition();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (BlockPos offset : ECHO_SCAN_OFFSETS) {
             if (markers.size() >= ECHO_MARKER_LIMIT) {
                 break;
             }
 
             pos.set(center.getX() + offset.getX(), center.getY() + offset.getY(), center.getZ() + offset.getZ());
-            if (pos.getY() < world.getBottomY() || pos.getY() > world.getTopYInclusive() || !world.isChunkLoaded(pos)) {
+            if (pos.getY() < world.getMinY() || pos.getY() > world.getMaxY() || !world.hasChunkAt(pos)) {
                 continue;
             }
 
             BlockState state = world.getBlockState(pos);
             if (isValuableBlock(state)) {
-                markers.add(pos.toImmutable());
+                markers.add(pos.immutable());
             }
         }
 
         if (ServerPlayNetworking.canSend(player, EchoProspectorPayload.ID)) {
             ServerPlayNetworking.send(player, new EchoProspectorPayload(markers));
         }
-        player.playSoundToPlayer(SoundEvents.BLOCK_SCULK_SENSOR_CLICKING, SoundCategory.PLAYERS, 0.7F, 1.35F);
-        player.playSoundToPlayer(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.35F, 0.65F);
-        player.getItemCooldownManager().set(stack, ECHO_COOLDOWN_TICKS);
+        playSoundToPlayer(player, SoundEvents.SCULK_CLICKING, SoundSource.PLAYERS, 0.7F, 1.35F);
+        playSoundToPlayer(player, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.35F, 0.65F);
+        player.getCooldowns().addCooldown(stack, ECHO_COOLDOWN_TICKS);
         return true;
     }
 
@@ -396,11 +401,11 @@ public final class AncientEnchantmentLogic {
     }
 
     private static void afterEntityDeath(LivingEntity entity, DamageSource source) {
-        if (!(entity.getWorld() instanceof ServerWorld world) || !(source.getAttacker() instanceof ServerPlayerEntity player)) {
+        if (!(entity.level() instanceof ServerLevel world) || !(source.getEntity() instanceof ServerPlayer player)) {
             return;
         }
 
-        ItemStack stack = player.getMainHandStack();
+        ItemStack stack = player.getMainHandItem();
         if (!ModItems.isAncientSword(stack)) {
             return;
         }
@@ -416,15 +421,15 @@ public final class AncientEnchantmentLogic {
         }
     }
 
-    private static boolean isWarboundPulseTarget(ServerPlayerEntity player, LivingEntity target) {
+    private static boolean isWarboundPulseTarget(ServerPlayer player, LivingEntity target) {
         return target != player
                 && target.isAlive()
                 && target.isAttackable()
                 && !target.isSpectator()
-                && !player.isTeammate(target);
+                && !player.isAlliedTo(target);
     }
 
-    private static void addWarboundKill(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
+    private static void addWarboundKill(ServerLevel world, ServerPlayer player, ItemStack stack) {
         int charges = warboundCharges(stack);
         int progress = warboundKillProgress(stack);
         if (charges >= WARBOUND_MAX_CHARGES) {
@@ -437,59 +442,59 @@ public final class AncientEnchantmentLogic {
         if (progress >= WARBOUND_KILLS_PER_CHARGE) {
             progress = 0;
             charges++;
-            player.playSoundToPlayer(SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, SoundCategory.PLAYERS, 0.8F, 0.7F + charges * 0.05F);
-            world.spawnParticles(ParticleTypes.ENCHANT, player.getX(), player.getBodyY(0.5D), player.getZ(), 36, 0.7D, 0.5D, 0.7D, 0.08D);
+            playSoundToPlayer(player, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.8F, 0.7F + charges * 0.05F);
+            world.sendParticles(ParticleTypes.ENCHANT, player.getX(), player.getY(0.5D), player.getZ(), 36, 0.7D, 0.5D, 0.7D, 0.08D);
         }
 
         setWarboundData(stack, progress, charges);
         syncWarboundAttributes(stack);
     }
 
-    private static void dropTrophyRiteHead(ServerWorld world, LivingEntity entity) {
-        if (!world.getGameRules().getBoolean(GameRules.DO_MOB_LOOT) || world.random.nextFloat() >= TROPHY_RITE_HEAD_DROP_CHANCE) {
+    private static void dropTrophyRiteHead(ServerLevel world, LivingEntity entity) {
+        if (!world.getGameRules().get(GameRules.MOB_DROPS) || world.getRandom().nextFloat() >= TROPHY_RITE_HEAD_DROP_CHANCE) {
             return;
         }
 
         Item head = trophyHeadFor(entity.getType());
         if (head != null) {
-            entity.dropStack(world, new ItemStack(head));
+            entity.spawnAtLocation(world, new ItemStack(head));
         }
     }
 
     @Nullable
     private static Item trophyHeadFor(EntityType<?> type) {
-        if (type == EntityType.SKELETON) {
+        if (type == EntityTypes.SKELETON) {
             return Items.SKELETON_SKULL;
         }
-        if (type == EntityType.WITHER_SKELETON) {
+        if (type == EntityTypes.WITHER_SKELETON) {
             return Items.WITHER_SKELETON_SKULL;
         }
-        if (type == EntityType.ZOMBIE) {
+        if (type == EntityTypes.ZOMBIE) {
             return Items.ZOMBIE_HEAD;
         }
-        if (type == EntityType.CREEPER) {
+        if (type == EntityTypes.CREEPER) {
             return Items.CREEPER_HEAD;
         }
-        if (type == EntityType.PIGLIN) {
+        if (type == EntityTypes.PIGLIN) {
             return Items.PIGLIN_HEAD;
         }
-        if (type == EntityType.ENDER_DRAGON) {
+        if (type == EntityTypes.ENDER_DRAGON) {
             return Items.DRAGON_HEAD;
         }
         return null;
     }
 
     private static int warboundKillProgress(ItemStack stack) {
-        return MathHelper.clamp(warboundData(stack).getInt(WARBOUND_KILL_PROGRESS_KEY, 0), 0, WARBOUND_KILLS_PER_CHARGE - 1);
+        return Math.clamp(warboundData(stack).getIntOr(WARBOUND_KILL_PROGRESS_KEY, 0), 0, WARBOUND_KILLS_PER_CHARGE - 1);
     }
 
     private static int warboundCharges(ItemStack stack) {
-        return MathHelper.clamp(warboundData(stack).getInt(WARBOUND_CHARGES_KEY, 0), 0, WARBOUND_MAX_CHARGES);
+        return Math.clamp(warboundData(stack).getIntOr(WARBOUND_CHARGES_KEY, 0), 0, WARBOUND_MAX_CHARGES);
     }
 
-    private static NbtCompound warboundData(ItemStack stack) {
-        NbtComponent component = stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT);
-        return component.copyNbt();
+    private static CompoundTag warboundData(ItemStack stack) {
+        CustomData component = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+        return component.copyTag();
     }
 
     private static void setWarboundCharges(ItemStack stack, int charges) {
@@ -497,11 +502,11 @@ public final class AncientEnchantmentLogic {
     }
 
     private static void setWarboundData(ItemStack stack, int progress, int charges) {
-        int clampedCharges = MathHelper.clamp(charges, 0, WARBOUND_MAX_CHARGES);
+        int clampedCharges = Math.clamp(charges, 0, WARBOUND_MAX_CHARGES);
         int clampedProgress = clampedCharges >= WARBOUND_MAX_CHARGES
                 ? 0
-                : MathHelper.clamp(progress, 0, WARBOUND_KILLS_PER_CHARGE - 1);
-        NbtComponent.set(DataComponentTypes.CUSTOM_DATA, stack, nbt -> {
+                : Math.clamp(progress, 0, WARBOUND_KILLS_PER_CHARGE - 1);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, nbt -> {
             if (clampedProgress > 0) {
                 nbt.putInt(WARBOUND_KILL_PROGRESS_KEY, clampedProgress);
             } else {
@@ -516,31 +521,31 @@ public final class AncientEnchantmentLogic {
         });
     }
 
-    private static AttributeModifiersComponent ancientSwordAttributes(int charges) {
-        return AttributeModifiersComponent.builder()
+    private static ItemAttributeModifiers ancientSwordAttributes(int charges) {
+        return ItemAttributeModifiers.builder()
                 .add(
-                        EntityAttributes.ATTACK_DAMAGE,
-                        new EntityAttributeModifier(
-                                Item.BASE_ATTACK_DAMAGE_MODIFIER_ID,
-                                ANCIENT_SWORD_BASE_ATTACK_DAMAGE_MODIFIER + MathHelper.clamp(charges, 0, WARBOUND_MAX_CHARGES) * WARBOUND_ATTACK_DAMAGE_PER_CHARGE,
-                                EntityAttributeModifier.Operation.ADD_VALUE
+                        Attributes.ATTACK_DAMAGE,
+                        new AttributeModifier(
+                                Item.BASE_ATTACK_DAMAGE_ID,
+                                ANCIENT_SWORD_BASE_ATTACK_DAMAGE_MODIFIER + Math.clamp(charges, 0, WARBOUND_MAX_CHARGES) * WARBOUND_ATTACK_DAMAGE_PER_CHARGE,
+                                AttributeModifier.Operation.ADD_VALUE
                         ),
-                        AttributeModifierSlot.MAINHAND
+                        EquipmentSlotGroup.MAINHAND
                 )
                 .add(
-                        EntityAttributes.ATTACK_SPEED,
-                        new EntityAttributeModifier(
-                                Item.BASE_ATTACK_SPEED_MODIFIER_ID,
+                        Attributes.ATTACK_SPEED,
+                        new AttributeModifier(
+                                Item.BASE_ATTACK_SPEED_ID,
                                 ANCIENT_SWORD_ATTACK_SPEED_MODIFIER,
-                                EntityAttributeModifier.Operation.ADD_VALUE
+                                AttributeModifier.Operation.ADD_VALUE
                         ),
-                        AttributeModifierSlot.MAINHAND
+                        EquipmentSlotGroup.MAINHAND
                 )
                 .build();
     }
 
-    private static void afterBlockBreak(World world, PlayerEntity player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity) {
-        if (!(world instanceof ServerWorld serverWorld)) {
+    private static void afterBlockBreak(Level world, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity) {
+        if (!(world instanceof ServerLevel serverWorld)) {
             return;
         }
 
@@ -549,15 +554,15 @@ public final class AncientEnchantmentLogic {
         dropWorldbreakerBlock(serverWorld, player, pos, state, blockEntity);
     }
 
-    private static void updateRelicEfficiencyStreak(PlayerEntity player, BlockState state) {
-        ItemStack stack = player.getMainHandStack();
+    private static void updateRelicEfficiencyStreak(Player player, BlockState state) {
+        ItemStack stack = player.getMainHandItem();
         if (!ModItems.isAncientPickaxe(stack) || !hasEnchantment(stack, ModEnchantments.RELIC_EFFICIENCY)) {
-            RELIC_EFFICIENCY_STREAKS.remove(player.getUuid());
+            RELIC_EFFICIENCY_STREAKS.remove(player.getUUID());
             return;
         }
 
-        Identifier blockId = Registries.BLOCK.getId(state.getBlock());
-        RELIC_EFFICIENCY_STREAKS.compute(player.getUuid(), (uuid, streak) -> {
+        Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        RELIC_EFFICIENCY_STREAKS.compute(player.getUUID(), (uuid, streak) -> {
             if (streak != null && streak.blockId().equals(blockId)) {
                 return new MiningStreak(blockId, streak.count() + 1);
             }
@@ -566,65 +571,62 @@ public final class AncientEnchantmentLogic {
     }
 
     private static void dropWorldbreakerBlock(
-            ServerWorld world,
-            PlayerEntity player,
+            ServerLevel world,
+            Player player,
             BlockPos pos,
             BlockState state,
             @Nullable BlockEntity blockEntity
     ) {
-        ItemStack stack = player.getMainHandStack();
+        ItemStack stack = player.getMainHandItem();
         if (!ModItems.isAncientPickaxe(stack)
                 || !hasEnchantment(stack, ModEnchantments.WORLDBREAKER)
                 || !canWorldbreak(player, state)
-                || player.shouldSkipBlockDrops()) {
+                || player.preventsBlockDrops()) {
             return;
         }
 
-        if (state.isOf(Blocks.SPAWNER)) {
+        if (state.is(Blocks.SPAWNER)) {
             dropSpawnerSpawnEgg(world, pos, blockEntity);
         }
 
-        List<ItemStack> vanillaDrops = Block.getDroppedStacks(state, world, pos, blockEntity, player, stack);
+        List<ItemStack> vanillaDrops = Block.getDrops(state, world, pos, blockEntity, player, stack);
         if (!vanillaDrops.isEmpty()) {
             return;
         }
 
         Item item = state.getBlock().asItem();
-        if (item != net.minecraft.item.Items.AIR) {
-            Block.dropStack(world, pos, new ItemStack(item));
+        if (item != net.minecraft.world.item.Items.AIR) {
+            Block.popResource(world, pos, new ItemStack(item));
         }
     }
 
-    private static void dropSpawnerSpawnEgg(ServerWorld world, BlockPos pos, @Nullable BlockEntity blockEntity) {
-        if (!(blockEntity instanceof MobSpawnerBlockEntity spawnerBlockEntity)) {
+    private static void dropSpawnerSpawnEgg(ServerLevel world, BlockPos pos, @Nullable BlockEntity blockEntity) {
+        if (!(blockEntity instanceof SpawnerBlockEntity spawnerBlockEntity)) {
             return;
         }
 
-        Entity renderedEntity = spawnerBlockEntity.getLogic().getRenderedEntity(world, pos);
+        Entity renderedEntity = spawnerBlockEntity.getSpawner().getOrCreateDisplayEntity(world, pos);
         if (renderedEntity == null) {
             return;
         }
 
-        SpawnEggItem spawnEgg = SpawnEggItem.forEntity(renderedEntity.getType());
-        if (spawnEgg != null) {
-            Block.dropStack(world, pos, new ItemStack(spawnEgg));
-        }
+        SpawnEggItem.byId(renderedEntity.getType()).ifPresent(egg -> Block.popResource(world, pos, new ItemStack(egg.value())));
     }
 
-    private static void removeEndPortalWhenFrameBreaks(ServerWorld world, BlockPos framePos, BlockState brokenState) {
-        if (!brokenState.isOf(Blocks.END_PORTAL_FRAME)) {
+    private static void removeEndPortalWhenFrameBreaks(ServerLevel world, BlockPos framePos, BlockState brokenState) {
+        if (!brokenState.is(Blocks.END_PORTAL_FRAME)) {
             return;
         }
 
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         Set<BlockPos> visited = new HashSet<>();
-        BlockPos.Mutable scanPos = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos scanPos = new BlockPos.MutableBlockPos();
         for (int y = framePos.getY() - 1; y <= framePos.getY() + 1; y++) {
             for (int x = framePos.getX() - END_PORTAL_CLEANUP_RADIUS; x <= framePos.getX() + END_PORTAL_CLEANUP_RADIUS; x++) {
                 for (int z = framePos.getZ() - END_PORTAL_CLEANUP_RADIUS; z <= framePos.getZ() + END_PORTAL_CLEANUP_RADIUS; z++) {
                     scanPos.set(x, y, z);
-                    if (world.getBlockState(scanPos).isOf(Blocks.END_PORTAL)) {
-                        BlockPos seed = scanPos.toImmutable();
+                    if (world.getBlockState(scanPos).is(Blocks.END_PORTAL)) {
+                        BlockPos seed = scanPos.immutable();
                         queue.add(seed);
                         visited.add(seed);
                     }
@@ -635,15 +637,15 @@ public final class AncientEnchantmentLogic {
         int removed = 0;
         while (!queue.isEmpty() && removed < END_PORTAL_CLEANUP_LIMIT) {
             BlockPos portalPos = queue.removeFirst();
-            if (!world.getBlockState(portalPos).isOf(Blocks.END_PORTAL)) {
+            if (!world.getBlockState(portalPos).is(Blocks.END_PORTAL)) {
                 continue;
             }
 
-            world.setBlockState(portalPos, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlock(portalPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             removed++;
 
-            for (Direction direction : Direction.Type.HORIZONTAL) {
-                BlockPos neighbor = portalPos.offset(direction);
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos neighbor = portalPos.relative(direction);
                 if (visited.add(neighbor) && isWithinEndPortalCleanupRange(framePos, neighbor)) {
                     queue.add(neighbor);
                 }
@@ -657,33 +659,38 @@ public final class AncientEnchantmentLogic {
                 && Math.abs(portalPos.getZ() - framePos.getZ()) <= END_PORTAL_CLEANUP_RADIUS;
     }
 
+    private static void playSoundToPlayer(ServerPlayer player, SoundEvent sound, SoundSource source, float volume, float pitch) {
+        player.connection.send(new ClientboundSoundPacket(Holder.direct(sound), source,
+                player.getX(), player.getY(), player.getZ(), volume, pitch, player.getRandom().nextLong()));
+    }
+
     private static boolean isValuableBlock(BlockState state) {
         Block block = state.getBlock();
         if (EXPLICIT_VALUABLE_BLOCKS.contains(block)
-                || state.isIn(BlockTags.COAL_ORES)
-                || state.isIn(BlockTags.COPPER_ORES)
-                || state.isIn(BlockTags.IRON_ORES)
-                || state.isIn(BlockTags.GOLD_ORES)
-                || state.isIn(BlockTags.REDSTONE_ORES)
-                || state.isIn(BlockTags.LAPIS_ORES)
-                || state.isIn(BlockTags.DIAMOND_ORES)
-                || state.isIn(BlockTags.EMERALD_ORES)) {
+                || state.is(BlockItemTags.COAL_ORES.block())
+                || state.is(BlockTags.COPPER_ORES)
+                || state.is(BlockTags.IRON_ORES)
+                || state.is(BlockTags.GOLD_ORES)
+                || state.is(BlockItemTags.REDSTONE_ORES.block())
+                || state.is(BlockItemTags.LAPIS_ORES.block())
+                || state.is(BlockItemTags.DIAMOND_ORES.block())
+                || state.is(BlockItemTags.EMERALD_ORES.block())) {
             return true;
         }
 
-        Identifier id = Registries.BLOCK.getId(block);
+        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
         String path = id.getPath();
         return path.endsWith("_ore") || path.endsWith("ore") || path.contains("_ore_");
     }
 
-    private static void clearExpiredEchoMarkers(ServerWorld world) {
-        if (world.getTime() % 20L != 0L) {
+    private static void clearExpiredEchoMarkers(ServerLevel world) {
+        if (world.getGameTime() % 20L != 0L) {
             return;
         }
 
         Set<Entity> expired = new HashSet<>();
-        for (Entity entity : world.iterateEntities()) {
-            if (entity.getCommandTags().contains(ECHO_MARKER_TAG) && entity.age > ECHO_MARKER_LIFETIME_TICKS) {
+        for (Entity entity : world.getAllEntities()) {
+            if (entity.entityTags().contains(ECHO_MARKER_TAG) && entity.tickCount > ECHO_MARKER_LIFETIME_TICKS) {
                 expired.add(entity);
             }
         }
@@ -691,10 +698,10 @@ public final class AncientEnchantmentLogic {
     }
 
     private static float worldbreakerHardness(BlockState state) {
-        if (state.isOf(Blocks.BEDROCK)) {
+        if (state.is(Blocks.BEDROCK)) {
             return 75.0F;
         }
-        if (state.isOf(Blocks.END_PORTAL_FRAME)) {
+        if (state.is(Blocks.END_PORTAL_FRAME)) {
             return 15.0F;
         }
         return 25.0F;

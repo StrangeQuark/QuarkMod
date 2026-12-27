@@ -1,52 +1,52 @@
 package com.strangequark.lootexpansion.grappling.item;
 
 import com.strangequark.lootexpansion.grappling.entity.GrapplingHookEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class GrapplingCrossbowItem extends Item {
     private static final double CROSSBOW_RANGE = 30.0D;
     private static final float CROSSBOW_SPEED = 3.15F;
 
-    public GrapplingCrossbowItem(Settings settings) {
+    public GrapplingCrossbowItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ActionResult use(World world, PlayerEntity player, Hand hand) {
-        ItemStack crossbowStack = player.getStackInHand(hand);
-        if (world.isClient) {
-            return ActionResult.SUCCESS;
+    public InteractionResult use(Level world, Player player, InteractionHand hand) {
+        ItemStack crossbowStack = player.getItemInHand(hand);
+        if (world.isClientSide()) {
+            return InteractionResult.SUCCESS;
         }
 
-        if (!(world instanceof ServerWorld serverWorld) || player.getItemCooldownManager().isCoolingDown(crossbowStack)) {
-            return ActionResult.FAIL;
+        if (!(world instanceof ServerLevel serverWorld) || player.getCooldowns().isOnCooldown(crossbowStack)) {
+            return InteractionResult.FAIL;
         }
 
         GrapplingHookEntity activeHook = GrapplingHookEntity.getActiveHook(player);
         if (activeHook != null) {
             if (activeHook.isReelCrossbowHook() && activeHook.isHooked() && !activeHook.hasReelBeenTriggered()) {
                 activeHook.startReeling();
-                player.getItemCooldownManager().set(crossbowStack, 5);
-                return ActionResult.CONSUME;
+                player.getCooldowns().addCooldown(crossbowStack, 5);
+                return InteractionResult.CONSUME;
             }
 
             activeHook.release(true);
-            player.getItemCooldownManager().set(crossbowStack, 5);
-            return ActionResult.CONSUME;
+            player.getCooldowns().addCooldown(crossbowStack, 5);
+            return InteractionResult.CONSUME;
         }
 
         ItemStack ammoStack = findAmmo(player);
         if (ammoStack.isEmpty()) {
-            return ActionResult.FAIL;
+            return InteractionResult.FAIL;
         }
 
         ItemStack projectileStack = ammoStack.copyWithCount(1);
@@ -54,32 +54,32 @@ public class GrapplingCrossbowItem extends Item {
         GrapplingHookEntity hook = new GrapplingHookEntity(world, player, projectileStack, crossbowStack.copyWithCount(1));
         hook.setSourceHookStack(ammoStack);
         hook.configure(GrapplingHookEntity.UseMode.REEL_CROSSBOW, CROSSBOW_RANGE, false, hand);
-        hook.setVelocity(player, player.getPitch(), player.getYaw(), 0.0F, CROSSBOW_SPEED, 0.1F);
+        hook.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, CROSSBOW_SPEED, 0.1F);
 
-        if (serverWorld.spawnEntity(hook)) {
+        if (serverWorld.addFreshEntity(hook)) {
             GrapplingHookEntity.setActiveHook(player, hook);
-            crossbowStack.damage(1, player, LivingEntity.getSlotForHand(hand));
-            world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_CROSSBOW_SHOOT, SoundCategory.PLAYERS, 1.0F, 1.0F);
-            player.getItemCooldownManager().set(crossbowStack, 5);
-            return ActionResult.CONSUME;
+            crossbowStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
+            world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.0F, 1.0F);
+            player.getCooldowns().addCooldown(crossbowStack, 5);
+            return InteractionResult.CONSUME;
         }
 
-        return ActionResult.FAIL;
+        return InteractionResult.FAIL;
     }
 
-    private static ItemStack findAmmo(PlayerEntity player) {
-        ItemStack offhandStack = player.getOffHandStack();
+    private static ItemStack findAmmo(Player player) {
+        ItemStack offhandStack = player.getOffhandItem();
         if (ModItems.isGrapplingHook(offhandStack)) {
             return offhandStack;
         }
 
-        ItemStack mainHandStack = player.getMainHandStack();
+        ItemStack mainHandStack = player.getMainHandItem();
         if (ModItems.isGrapplingHook(mainHandStack)) {
             return mainHandStack;
         }
 
-        for (int slot = 0; slot < player.getInventory().size(); slot++) {
-            ItemStack stack = player.getInventory().getStack(slot);
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
             if (ModItems.isGrapplingHook(stack)) {
                 return stack;
             }

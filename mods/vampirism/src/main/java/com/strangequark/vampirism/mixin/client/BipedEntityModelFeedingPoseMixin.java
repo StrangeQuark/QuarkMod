@@ -1,10 +1,10 @@
 package com.strangequark.vampirism.mixin.client;
 
 import com.strangequark.vampirism.client.FeedingPlayerRenderState;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.entity.state.BipedEntityRenderState;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(BipedEntityModel.class)
+@Mixin(HumanoidModel.class)
 public abstract class BipedEntityModelFeedingPoseMixin {
     @Shadow
     @Final
@@ -38,8 +38,8 @@ public abstract class BipedEntityModelFeedingPoseMixin {
     @Final
     public ModelPart leftLeg;
 
-    @Inject(method = "setAngles(Lnet/minecraft/client/render/entity/state/BipedEntityRenderState;)V", at = @At("TAIL"))
-    private void quarkmod_vampirism$applyFeedingPose(BipedEntityRenderState state, CallbackInfo ci) {
+    @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
+    private void quarkmod_vampirism$applyFeedingPose(HumanoidRenderState state, CallbackInfo ci) {
         if (!(state instanceof FeedingPlayerRenderState feedingState)) {
             return;
         }
@@ -50,49 +50,49 @@ public abstract class BipedEntityModelFeedingPoseMixin {
             return;
         }
 
-        float breath = MathHelper.sin(state.age * 0.42F) * 0.035F;
-        float pull = MathHelper.sin(state.age * 1.2F) * 0.025F;
+        float breath = Mth.sin(state.ageInTicks * 0.42F) * 0.035F;
+        float pull = Mth.sin(state.ageInTicks * 1.2F) * 0.025F;
         float lean = directFeeding ? 0.7F : 0.48F;
 
-        this.body.pitch = lean + breath;
-        this.body.yaw *= 0.35F;
-        this.body.originY += 1.2F;
-        this.body.originZ -= 0.7F;
+        this.body.xRot = lean + breath;
+        this.body.yRot *= 0.35F;
+        this.body.y += 1.2F;
+        this.body.z -= 0.7F;
 
         float headPitchOffset = directFeeding ? 0.72F : 0.38F;
-        this.head.pitch = MathHelper.clamp(this.head.pitch + headPitchOffset + pull, 0.38F, 1.08F);
-        this.head.yaw *= 0.35F;
-        this.head.originY += 0.9F;
-        this.head.originZ -= 1.0F;
+        this.head.xRot = Math.clamp(this.head.xRot + headPitchOffset + pull, 0.38F, 1.08F);
+        this.head.yRot *= 0.35F;
+        this.head.y += 0.9F;
+        this.head.z -= 1.0F;
 
         if (directFeeding) {
-            this.rightArm.pitch = -1.15F + breath;
-            this.rightArm.yaw = -0.42F;
-            this.rightArm.roll = 0.16F;
+            this.rightArm.xRot = -1.15F + breath;
+            this.rightArm.yRot = -0.42F;
+            this.rightArm.zRot = 0.16F;
 
-            this.leftArm.pitch = -1.1F - breath;
-            this.leftArm.yaw = 0.42F;
-            this.leftArm.roll = -0.16F;
+            this.leftArm.xRot = -1.1F - breath;
+            this.leftArm.yRot = 0.42F;
+            this.leftArm.zRot = -0.16F;
         } else {
-            this.rightArm.pitch = -1.28F + breath;
-            this.rightArm.yaw = -0.22F;
-            this.rightArm.roll = 0.04F;
+            this.rightArm.xRot = -1.28F + breath;
+            this.rightArm.yRot = -0.22F;
+            this.rightArm.zRot = 0.04F;
 
-            this.leftArm.pitch = -1.16F - breath;
-            this.leftArm.yaw = 0.22F;
-            this.leftArm.roll = -0.04F;
+            this.leftArm.xRot = -1.16F - breath;
+            this.leftArm.yRot = 0.22F;
+            this.leftArm.zRot = -0.04F;
         }
 
-        this.rightArm.originY += 0.7F;
-        this.rightArm.originZ -= 0.9F;
-        this.leftArm.originY += 0.7F;
-        this.leftArm.originZ -= 0.9F;
+        this.rightArm.y += 0.7F;
+        this.rightArm.z -= 0.9F;
+        this.leftArm.y += 0.7F;
+        this.leftArm.z -= 0.9F;
 
-        this.rightLeg.pitch *= 0.2F;
-        this.rightLeg.yaw = 0.08F;
-        this.rightLeg.roll = 0.04F;
-        this.leftLeg.pitch *= 0.2F;
-        this.leftLeg.yaw = -0.08F;
-        this.leftLeg.roll = -0.04F;
+        this.rightLeg.xRot *= 0.2F;
+        this.rightLeg.yRot = 0.08F;
+        this.rightLeg.zRot = 0.04F;
+        this.leftLeg.xRot *= 0.2F;
+        this.leftLeg.yRot = -0.08F;
+        this.leftLeg.zRot = -0.04F;
     }
 }
