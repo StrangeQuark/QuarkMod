@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:random_neighbor_spread",
+  "accepted_neighbors": "minecraft:glowstone",
+  "attempts": 2400,
+  "block": {
+    "id": "minecraft:glowstone"
+  },
+  "can_replace": {
+    "type": "minecraft:matching_block_tag",
+    "tag": "minecraft:air"
+  },
+  "xz_offset": {
+    "type": "minecraft:trapezoid",
+    "min": -9,
+    "max": 9,
+    "plateau": 0
+  },
+  "y_offset": {
+    "type": "minecraft:uniform",
+    "min_inclusive": -15,
+    "max_inclusive": 0
+  }
+}

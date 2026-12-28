@@ -1,0 +1,50 @@
+{
+  "feature": "quarkmod:nether/glowstone_surface",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 12
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "WORLD_SURFACE_WG"
+    },
+    {
+      "type": "minecraft:block_predicate_filter",
+      "predicate": {
+        "type": "minecraft:all_of",
+        "predicates": [
+          {
+            "type": "minecraft:matching_block_tag",
+            "tag": "minecraft:air"
+          },
+          {
+            "type": "minecraft:matching_blocks",
+            "blocks": [
+              "minecraft:netherrack",
+              "minecraft:basalt",
+              "minecraft:blackstone",
+              "minecraft:smooth_basalt",
+              "minecraft:soul_sand",
+              "minecraft:soul_soil",
+              "minecraft:crimson_nylium",
+              "minecraft:warped_nylium",
+              "quarkmod:cinder_grass_block"
+            ],
+            "offset": [
+              0,
+              -1,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

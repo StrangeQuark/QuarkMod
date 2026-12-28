@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:mul",
+        "left": "minecraft:nether/base_3d_noise",
+        "right": 5.5
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:noise",
+          "noise": "quarkmod:nether/landmass",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        },
+        "right": 2.2
+      }
+    },
+    "right": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:gradient",
+        "axis": "y",
+        "from_coordinate": -48,
+        "from_value": 3.4,
+        "to_coordinate": 136,
+        "to_value": -4.6
+      },
+      "right": {
+        "type": "minecraft:gradient",
+        "axis": "y",
+        "from_coordinate": 116,
+        "from_value": 0,
+        "to_coordinate": 184,
+        "to_value": -10
+      }
+    }
+  }
+}
