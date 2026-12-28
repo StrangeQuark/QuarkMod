@@ -2,6 +2,7 @@ package com.strangequark.netherexpansion.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
@@ -15,6 +16,9 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.model.sprite.AtlasManager;
 import net.minecraft.world.level.Level;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -45,6 +49,15 @@ public abstract class NetherSkyMixin {
     @Inject(method = "close", at = @At("RETURN"))
     private void closeBloodMoon(CallbackInfo ci) {
         quarkmod$bloodMoon.close();
+    }
+
+    @WrapOperation(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSkyDisc("
+                    + "Lcom/mojang/renderpearl/api/commands/RenderPass;Lorg/joml/Vector3fc;)V"))
+    private void matchNetherSkyToFog(SkyRenderer renderer, RenderPass pass, Vector3fc skyColor, Operation<Void> original,
+                                     @Local(argsOnly = true) Vector4f fogColor) {
+        Vector3fc color = quarkmod$isNether() ? new Vector3f(fogColor.x(), fogColor.y(), fogColor.z()) : skyColor;
+        original.call(renderer, pass, color);
     }
 
     @Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)

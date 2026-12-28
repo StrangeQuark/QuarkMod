@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import com.strangequark.netherexpansion.NetherExpansionMod;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Interval;
 import net.minecraft.util.Mth;
@@ -35,8 +34,8 @@ public record CinderPlainsDensity(BiomeSource biomes, NoiseRouter router) implem
     private static final int GRID_SPACING = 8;
     private static final int EDGE_RADIUS = 24;
     private static final float PLATEAU_HEIGHT = 75.5F;
-    private static final ResourceKey<DensityFunction> SLOPED_CHEESE = overworld("sloped_cheese");
-    private static final ResourceKey<DensityFunction> PRELIMINARY_SURFACE = overworld("preliminary_surface_level");
+    private static final ResourceKey<DensityFunction> PRELIMINARY_SURFACE =
+            ResourceKey.create(Registries.DENSITY_FUNCTION, NetherExpansionMod.id("nether/preliminary_surface"));
     private static final ResourceKey<MaterialRule> OPEN_NETHER =
             ResourceKey.create(Registries.MATERIAL_RULE, NetherExpansionMod.id("open_nether"));
 
@@ -71,7 +70,9 @@ public record CinderPlainsDensity(BiomeSource biomes, NoiseRouter router) implem
                 if (replacement != null) {
                     return replacement;
                 }
-                if (function instanceof HolderHolder holder && holder.function().is(SLOPED_CHEESE)) {
+                if (function instanceof NetherCaveTerrain terrain) {
+                    replacement = terrain.carve(lerp(mask, terrain.baseTerrain(), plateauDensity));
+                } else if (function instanceof HolderHolder holder && holder.function().is(NetherCaveTerrain.OVERWORLD_TERRAIN)) {
                     replacement = lerp(mask, function, plateauDensity);
                 } else if (function instanceof HolderHolder holder && holder.function().is(PRELIMINARY_SURFACE)) {
                     replacement = lerp(mask, function, plateau.sub(3.0F));
@@ -82,10 +83,6 @@ public record CinderPlainsDensity(BiomeSource biomes, NoiseRouter router) implem
                 return replacement;
             }
         };
-    }
-
-    private static ResourceKey<DensityFunction> overworld(String name) {
-        return ResourceKey.create(Registries.DENSITY_FUNCTION, Identifier.withDefaultNamespace("overworld/" + name));
     }
 
     @Override

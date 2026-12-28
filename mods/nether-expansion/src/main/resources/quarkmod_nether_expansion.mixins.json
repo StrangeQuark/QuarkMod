@@ -3,7 +3,7 @@
 	"package": "com.strangequark.netherexpansion.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": ["CinderPlainsTerrainMixin", "NetherFortressStructureMixin", "NoiseChunkMixin", "PlayerSpawnFinderMixin", "RandomStateMixin"],
-	"client": ["client.NetherSkyMixin", "client.NetherAtmosphereMixin"],
+	"client": ["client.NetherSkyMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

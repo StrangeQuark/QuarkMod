@@ -41,11 +41,15 @@
       "xz_scale": 1.0,
       "y_scale": 1.0
     },
-    "surface_level": "minecraft:overworld/preliminary_surface_level"
+    "surface_level": "quarkmod:nether/preliminary_surface"
   },
   "debug_functions": [
     {
-      "function": "minecraft:overworld/final_density",
+      "function": {
+        "type": "quarkmod:nether_cave_terrain",
+        "base_terrain": "quarkmod:nether/base_terrain",
+        "cave_density": "minecraft:overworld/final_density"
+      },
       "label": "Final Density"
     },
     {
@@ -67,7 +71,7 @@
       "label": "Vegetation"
     },
     {
-      "function": "minecraft:overworld/chunk_surface_level",
+      "function": "quarkmod:nether/preliminary_surface",
       "label": "Prelim Surface"
     }
   ],
@@ -80,11 +84,30 @@
     "min_y": -64
   },
   "noise_router": {
-    "chunk_surface_level": "minecraft:overworld/chunk_surface_level",
+    "chunk_surface_level": {
+      "type": "minecraft:upscale",
+      "input": "quarkmod:nether/preliminary_surface",
+      "x": {
+        "cell_size": 16,
+        "mode": "interpolate_linear"
+      },
+      "y": {
+        "cell_size": 1,
+        "mode": "interpolate_linear"
+      },
+      "z": {
+        "cell_size": 16,
+        "mode": "interpolate_linear"
+      }
+    },
     "continents": 0.0,
     "depth": 0.0,
     "erosion": 0.0,
-    "final_density": "minecraft:overworld/final_density",
+    "final_density": {
+      "type": "quarkmod:nether_cave_terrain",
+      "base_terrain": "quarkmod:nether/base_terrain",
+      "cave_density": "minecraft:overworld/final_density"
+    },
     "ridges": 0.0,
     "temperature": {
       "type": "minecraft:noise",
