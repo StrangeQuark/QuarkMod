@@ -11,8 +11,11 @@ The main download is still `quarkmod`, which bundles all feature modules into on
 - `mods/vampirism`: vampire progression, blood feeding, coffins, and bat form.
 - `mods/dream-dimension`: the Dream Dimension, ethereal equipment, potions, and villagers.
 - `mods/ancient-expansion`: ancient tools from Wardens and six enchantments in Ancient City chests.
+- `mods/nether-expansion`: open Nether terrain from Y=-64 through Y=319 with lava seas at Y=32, Overworld-style caves and ores, Cinder Plains with Nether cows, blackstone crafting, and an optional Nether world spawn.
 
 The feature modules have their own Fabric mod IDs, such as `quarkmod_loot_expansion`. Game registry IDs use the `quarkmod` namespace, including `quarkmod:excavator` and `quarkmod:grappling_crossbow`.
+
+Enable **Start in the Nether** under **Game Rules → Player** when creating a world. On a server, run `/gamerule quarkmod:start_in_nether true` to set the Nether world spawn. The Nether spawn persists as the world spawn and serves as the fallback for players without a personal respawn point.
 
 ## Development
 

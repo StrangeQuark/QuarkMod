@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "quarkmod:block/cinder_grass_top",
+    "side": "quarkmod:block/cinder_grass_side",
+    "bottom": "quarkmod:block/cinder_soil"
+  }
+}

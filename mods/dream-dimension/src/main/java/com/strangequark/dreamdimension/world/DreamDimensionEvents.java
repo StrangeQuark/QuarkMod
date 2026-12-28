@@ -302,9 +302,14 @@ public final class DreamDimensionEvents {
     }
 
     private static ReturnTarget fallbackReturnTarget(ServerPlayer player) {
-        ServerLevel overworld = player.level().getServer().overworld();
-        BlockPos spawn = player.adjustSpawnLocation(overworld, overworld.getRespawnData().pos());
-        return new ReturnTarget(overworld, Vec3.atBottomCenterOf(spawn), overworld.getRespawnData().yaw(), 0.0F);
+        MinecraftServer server = player.level().getServer();
+        ServerLevel spawnWorld = server.findRespawnDimension();
+        if (isDreamWorld(spawnWorld)) {
+            spawnWorld = server.overworld();
+        }
+        var respawn = spawnWorld.getRespawnData();
+        BlockPos spawn = player.adjustSpawnLocation(spawnWorld, respawn.pos());
+        return new ReturnTarget(spawnWorld, Vec3.atBottomCenterOf(spawn), respawn.yaw(), 0.0F);
     }
 
     private static ServerPlayer teleport(ServerPlayer player, ServerLevel world, Vec3 position, float yaw, float pitch) {

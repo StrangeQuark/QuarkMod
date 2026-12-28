@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "quarkmod:item/nether_cow_spawn_egg"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "gamerule.quarkmod.start_in_nether": "Start in the Nether",
+  "gamerule.quarkmod.start_in_nether.description": "Sets the world spawn in the Nether for new players and players without a personal respawn point.",
+  "biome.quarkmod.cinder_plains": "Cinder Plains",
+  "block.quarkmod.cinder_grass_block": "Cinder Grass Block",
+  "entity.quarkmod.nether_cow": "Nether Cow",
+  "item.quarkmod.nether_cow_spawn_egg": "Nether Cow Spawn Egg",
+  "block.quarkmod.netherrack_coal_ore": "Netherrack Coal Ore",
+  "block.quarkmod.netherrack_copper_ore": "Netherrack Copper Ore",
+  "block.quarkmod.netherrack_iron_ore": "Netherrack Iron Ore",
+  "block.quarkmod.netherrack_gold_ore": "Netherrack Gold Ore",
+  "block.quarkmod.netherrack_lapis_ore": "Netherrack Lapis Ore",
+  "block.quarkmod.netherrack_redstone_ore": "Netherrack Redstone Ore",
+  "block.quarkmod.netherrack_diamond_ore": "Netherrack Diamond Ore",
+  "block.quarkmod.netherrack_emerald_ore": "Netherrack Emerald Ore"
+}

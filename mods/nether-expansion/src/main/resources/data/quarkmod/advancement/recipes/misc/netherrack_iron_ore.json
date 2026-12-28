@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ore": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quarkmod:netherrack_iron_ore"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ore"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "quarkmod:iron_ingot_from_smelting_netherrack_iron_ore",
+      "quarkmod:iron_ingot_from_blasting_netherrack_iron_ore"
+    ]
+  }
+}

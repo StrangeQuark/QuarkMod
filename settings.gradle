@@ -15,10 +15,12 @@ include 'loot-expansion'
 include 'vampirism'
 include 'dream-dimension'
 include 'ancient-expansion'
+include 'nether-expansion'
 include 'quarkmod'
 
 project(':loot-expansion').projectDir = file('mods/loot-expansion')
 project(':vampirism').projectDir = file('mods/vampirism')
 project(':dream-dimension').projectDir = file('mods/dream-dimension')
 project(':ancient-expansion').projectDir = file('mods/ancient-expansion')
+project(':nether-expansion').projectDir = file('mods/nether-expansion')
 project(':quarkmod').projectDir = file('mods/quarkmod')
