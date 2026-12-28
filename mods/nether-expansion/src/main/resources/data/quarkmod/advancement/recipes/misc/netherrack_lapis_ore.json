@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ore": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quarkmod:netherrack_lapis_ore"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ore"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "quarkmod:lapis_lazuli_from_smelting_netherrack_lapis_ore",
+      "quarkmod:lapis_lazuli_from_blasting_netherrack_lapis_ore"
+    ]
+  }
+}

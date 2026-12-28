@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ore": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quarkmod:netherrack_emerald_ore"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ore"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "quarkmod:emerald_from_smelting_netherrack_emerald_ore",
+      "quarkmod:emerald_from_blasting_netherrack_emerald_ore"
+    ]
+  }
+}

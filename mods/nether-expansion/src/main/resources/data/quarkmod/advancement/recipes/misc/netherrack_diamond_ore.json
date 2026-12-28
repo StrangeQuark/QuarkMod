@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ore": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quarkmod:netherrack_diamond_ore"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ore"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "quarkmod:diamond_from_smelting_netherrack_diamond_ore",
+      "quarkmod:diamond_from_blasting_netherrack_diamond_ore"
+    ]
+  }
+}

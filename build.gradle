@@ -7,6 +7,7 @@ def archivesByProject = [
 		'vampirism'     : 'quarkmod-vampirism',
 		'dream-dimension'  : 'quarkmod-dream-dimension',
 		'ancient-expansion': 'quarkmod-ancient-expansion',
+		'nether-expansion' : 'quarkmod-nether-expansion',
 		'quarkmod'      : project.archives_base_name
 ]
 
@@ -14,7 +15,8 @@ def featureProjects = [
 		project(':loot-expansion'),
 		project(':vampirism'),
 		project(':dream-dimension'),
-		project(':ancient-expansion')
+		project(':ancient-expansion'),
+		project(':nether-expansion')
 ]
 
 def loomProjects = featureProjects + project(':quarkmod')
@@ -105,6 +107,9 @@ project(':quarkmod') {
 			}
 			quarkmod_ancient_expansion {
 				sourceSet 'main', project(':ancient-expansion')
+			}
+			quarkmod_nether_expansion {
+				sourceSet 'main', project(':nether-expansion')
 			}
 		}
 	}

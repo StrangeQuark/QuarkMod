@@ -1,0 +1,5 @@
+{
+  "asset_id": "quarkmod:entity/nether_cow/ash",
+  "baby_asset_id": "quarkmod:entity/nether_cow/ash_calf",
+  "spawn_conditions": []
+}

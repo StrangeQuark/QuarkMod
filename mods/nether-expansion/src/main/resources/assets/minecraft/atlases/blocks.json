@@ -1,0 +1,18 @@
+{
+  "sources": [
+    {
+      "type": "quarkmod:netherrack_ores",
+      "overlays": {
+        "quarkmod:block/netherrack_coal_ore": "quarkmod:ore_overlay/netherrack_coal_ore",
+        "quarkmod:block/netherrack_copper_ore": "quarkmod:ore_overlay/netherrack_copper_ore",
+        "quarkmod:block/netherrack_iron_ore": "quarkmod:ore_overlay/netherrack_iron_ore",
+        "quarkmod:block/netherrack_gold_ore": "quarkmod:ore_overlay/netherrack_gold_ore",
+        "quarkmod:block/netherrack_lapis_ore": "quarkmod:ore_overlay/netherrack_lapis_ore",
+        "quarkmod:block/netherrack_redstone_ore": "quarkmod:ore_overlay/netherrack_redstone_ore",
+        "quarkmod:block/netherrack_redstone_ore_lit": "quarkmod:ore_overlay/netherrack_redstone_ore_lit",
+        "quarkmod:block/netherrack_diamond_ore": "quarkmod:ore_overlay/netherrack_diamond_ore",
+        "quarkmod:block/netherrack_emerald_ore": "quarkmod:ore_overlay/netherrack_emerald_ore"
+      }
+    }
+  ]
+}

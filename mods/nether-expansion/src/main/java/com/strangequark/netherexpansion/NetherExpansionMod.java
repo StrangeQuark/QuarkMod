@@ -1,0 +1,52 @@
+package com.strangequark.netherexpansion;
+
+import com.strangequark.netherexpansion.block.NetherBlocks;
+import com.strangequark.netherexpansion.entity.NetherEntities;
+import com.strangequark.netherexpansion.world.CinderPlains;
+import com.strangequark.netherexpansion.world.NetherOres;
+import com.strangequark.netherexpansion.world.NetherSpawn;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.biome.v1.ModificationPhase;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleEvents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.data.worldgen.Carvers;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+
+public final class NetherExpansionMod implements ModInitializer {
+    public static final GameRule<Boolean> START_IN_NETHER = GameRuleBuilder.forBoolean(false)
+            .category(GameRuleCategory.PLAYER)
+            .buildAndRegister(id("start_in_nether"));
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath("quarkmod", path);
+    }
+
+    @Override
+    public void onInitialize() {
+        NetherBlocks.register();
+        NetherEntities.register();
+        CinderPlains.register();
+        NetherOres.register();
+        BiomeModifications.create(id("nether_carvers"))
+                .add(ModificationPhase.REPLACEMENTS, BiomeSelectors.tag(BiomeTags.IS_NETHER), context -> {
+                    var generation = context.getGenerationSettings();
+                    if (generation.removeCarver(Carvers.NETHER_CAVE)) {
+                        generation.addCarver(Carvers.CAVE);
+                        generation.addCarver(Carvers.CAVE_EXTRA_UNDERGROUND);
+                        generation.addCarver(Carvers.CANYON);
+                    }
+                });
+        ServerLifecycleEvents.SERVER_STARTED.register(NetherSpawn::setWorldSpawn);
+        GameRuleEvents.changeCallback(START_IN_NETHER).register((enabled, server) -> {
+            if (enabled) {
+                NetherSpawn.setWorldSpawn(server);
+            }
+        });
+    }
+}

@@ -3,7 +3,7 @@
 	"id": "quarkmod",
 	"version": "${version}",
 	"name": "QuarkMod",
-	"description": "The complete QuarkMod bundle, including Loot Expansion, Vampirism, the Dream Dimension, and Ancient Expansion.",
+	"description": "The complete QuarkMod bundle, including Loot Expansion, Vampirism, the Dream Dimension, Ancient Expansion, and Nether Expansion.",
 	"authors": [
 		"StrangeQuark"
 	],
@@ -26,6 +26,9 @@
 		},
 		{
 			"file": "META-INF/jars/quarkmod-ancient-expansion-${version}.jar"
+		},
+		{
+			"file": "META-INF/jars/quarkmod-nether-expansion-${version}.jar"
 		}
 	],
 	"depends": {
@@ -36,6 +39,7 @@
 		"quarkmod_loot_expansion": "*",
 		"quarkmod_vampirism": "*",
 		"quarkmod_dream_dimension": "*",
-		"quarkmod_ancient_expansion": "*"
+		"quarkmod_ancient_expansion": "*",
+		"quarkmod_nether_expansion": "*"
 	}
 }

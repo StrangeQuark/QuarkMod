@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "quarkmod:block/netherrack_redstone_ore"
+    },
+    "lit=true": {
+      "model": "quarkmod:block/netherrack_redstone_ore_lit"
+    }
+  }
+}

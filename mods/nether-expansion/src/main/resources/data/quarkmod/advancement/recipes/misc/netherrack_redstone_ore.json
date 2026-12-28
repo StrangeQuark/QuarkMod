@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ore": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quarkmod:netherrack_redstone_ore"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ore"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "quarkmod:redstone_from_smelting_netherrack_redstone_ore",
+      "quarkmod:redstone_from_blasting_netherrack_redstone_ore"
+    ]
+  }
+}
