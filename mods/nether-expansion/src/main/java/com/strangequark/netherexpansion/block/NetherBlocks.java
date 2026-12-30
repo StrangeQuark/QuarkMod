@@ -60,7 +60,7 @@ public final class NetherBlocks {
         return registerItem(ore);
     }
 
-    private static Item registerItem(Block block) {
+    static Item registerItem(Block block) {
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, BuiltInRegistries.BLOCK.getKey(block));
         return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
     }

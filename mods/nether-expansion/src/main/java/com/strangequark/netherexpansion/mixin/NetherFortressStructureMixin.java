@@ -3,7 +3,7 @@ package com.strangequark.netherexpansion.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.strangequark.netherexpansion.world.CinderPlainsDensity;
+import com.strangequark.netherexpansion.world.NetherBiomeDensity;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -20,7 +20,7 @@ public abstract class NetherFortressStructureMixin {
                                                Operation<Void> original, @Local(argsOnly = true) Structure.GenerationContext context) {
         int offset = 0;
         if (context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator
-                && CinderPlainsDensity.usesOpenNether(generator.generatorSettings().value())) {
+                && NetherBiomeDensity.usesOpenNether(generator.generatorSettings().value())) {
             offset = generator.getSeaLevel() - 32;
         }
         original.call(pieces, random, minY + offset, maxY + offset);

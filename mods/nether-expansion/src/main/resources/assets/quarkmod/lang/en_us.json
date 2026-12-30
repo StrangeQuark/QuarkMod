@@ -12,5 +12,19 @@
   "block.quarkmod.netherrack_lapis_ore": "Netherrack Lapis Ore",
   "block.quarkmod.netherrack_redstone_ore": "Netherrack Redstone Ore",
   "block.quarkmod.netherrack_diamond_ore": "Netherrack Diamond Ore",
-  "block.quarkmod.netherrack_emerald_ore": "Netherrack Emerald Ore"
+  "block.quarkmod.netherrack_emerald_ore": "Netherrack Emerald Ore",
+  "biome.quarkmod.ashwood_groves": "Ashwood Groves",
+  "biome.quarkmod.soulreed_marshes": "Soulreed Marshes",
+  "biome.quarkmod.cinder_dunes": "Cinder Dunes",
+  "biome.quarkmod.ironroot_cliffs": "Ironroot Cliffs",
+  "block.quarkmod.ashwood_soil": "Ashwood Soil",
+  "block.quarkmod.ashwood_log": "Ashwood Log",
+  "block.quarkmod.ashwood_leaves": "Ashwood Leaves",
+  "block.quarkmod.ashwood_planks": "Ashwood Planks",
+  "block.quarkmod.ashwood_sapling": "Ashwood Sapling",
+  "block.quarkmod.soulreed": "Soulreed",
+  "block.quarkmod.cinder_sand": "Cinder Sand",
+  "block.quarkmod.smoky_glass": "Smoky Glass",
+  "biome.quarkmod.gravefen": "Gravefen",
+  "message.quarkmod.nether_starter_anchor": "Place and use your starter anchor to set a Nether respawn point. It has one charge."
 }

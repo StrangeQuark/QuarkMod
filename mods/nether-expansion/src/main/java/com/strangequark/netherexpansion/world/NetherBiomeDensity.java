@@ -7,6 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Interval;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.levelgen.Aquifer;
@@ -28,9 +29,10 @@ import java.util.Map;
 
 import static net.minecraft.world.level.levelgen.densityfunction.DensityFunctions.lerp;
 import static net.minecraft.world.level.levelgen.densityfunction.DensityFunctions.linearUpscale;
+import static net.minecraft.world.level.levelgen.densityfunction.DensityFunctions.max;
 import static net.minecraft.world.level.levelgen.densityfunction.DensityFunctions.yClampedGradient;
 
-public record CinderPlainsDensity(BiomeSource biomes, NoiseRouter router) implements DensityFunction {
+public record NetherBiomeDensity(BiomeSource biomes, NoiseRouter router, ResourceKey<Biome> biome) implements DensityFunction {
     private static final int GRID_SPACING = 8;
     private static final int EDGE_RADIUS = 24;
     private static final float PLATEAU_HEIGHT = 75.5F;
@@ -56,10 +58,27 @@ public record CinderPlainsDensity(BiomeSource biomes, NoiseRouter router) implem
 
     public static DfRewriteRule flatten(BiomeSource biomes, NoiseGeneratorSettings settings) {
         NoiseRouter router = settings.noiseRouter();
-        DensityFunction mask = linearUpscale(new CinderPlainsDensity(biomes, router), GRID_SPACING, 1);
+        DensityFunction plains = mask(biomes, router, CinderPlains.BIOME);
+        DensityFunction groves = mask(biomes, router, NetherBiomesRegistry.ASHWOOD_GROVES);
+        DensityFunction marshes = mask(biomes, router, NetherBiomesRegistry.SOULREED_MARSHES);
+        DensityFunction dunes = mask(biomes, router, NetherBiomesRegistry.CINDER_DUNES);
+        DensityFunction cliffs = mask(biomes, router, NetherBiomesRegistry.IRONROOT_CLIFFS);
+        DensityFunction gravefen = mask(biomes, router, NetherBiomesRegistry.GRAVEFEN);
         DensityFunction plateau = router.vegetation().mul(4.0F).clamp(-3.0F, 3.0F).add(PLATEAU_HEIGHT);
+        DensityFunction groveHeight = new NetherRelief(NetherExpansionMod.id("grove_ground"), 0.8, 0.8)
+                .mul(11.0F).add(settings.seaLevel() + 24.0F);
+        DensityFunction marshHeight = new NetherRelief(NetherExpansionMod.id("marsh_banks"), 1.0, 1.0)
+                .mul(8.0F).add(settings.seaLevel() + 2.0F);
+        DensityFunction duneHeight = new NetherRelief(NetherExpansionMod.id("dune_ridges"), 1.55, 0.60)
+                .mul(16.0F).add(settings.seaLevel() + 25.0F);
+        DensityFunction fenHeight = new NetherRelief(NetherExpansionMod.id("gravefen_banks"), 0.8, 0.8)
+                .mul(5.5F).add(59.0F);
         DensityFunction y = yClampedGradient(-64, 320, -64, 320);
         DensityFunction plateauDensity = plateau.sub(y).mul(0.14F);
+        DensityFunction groveDensity = groveHeight.sub(y).mul(0.14F);
+        DensityFunction marshDensity = marshHeight.sub(y).mul(0.14F);
+        DensityFunction duneDensity = duneHeight.sub(y).mul(0.14F);
+        DensityFunction fenDensity = fenHeight.sub(y).mul(0.14F);
         Map<DensityFunction, DensityFunction> rewritten = new HashMap<>();
 
         // Blend the base terrain before the vanilla cave functions run. Give surfaces and aquifers the same height estimate.
@@ -71,11 +90,17 @@ public record CinderPlainsDensity(BiomeSource biomes, NoiseRouter router) implem
                     return replacement;
                 }
                 if (function instanceof NetherCaveTerrain terrain) {
-                    replacement = terrain.carve(lerp(mask, terrain.baseTerrain(), plateauDensity));
+                    DensityFunction base = terrain.baseTerrain().add(cliffs.mul(0.9F));
+                    base = lerp(groves, base, max(base, groveDensity));
+                    DensityFunction lowlands = lerp(dunes, lerp(marshes, base, marshDensity), duneDensity);
+                    replacement = terrain.carve(lerp(plains, lerp(gravefen, lowlands, fenDensity), plateauDensity));
                 } else if (function instanceof HolderHolder holder && holder.function().is(NetherCaveTerrain.OVERWORLD_TERRAIN)) {
-                    replacement = lerp(mask, function, plateauDensity);
+                    replacement = lerp(plains, function, plateauDensity);
                 } else if (function instanceof HolderHolder holder && holder.function().is(PRELIMINARY_SURFACE)) {
-                    replacement = lerp(mask, function, plateau.sub(3.0F));
+                    DensityFunction base = function.add(cliffs.mul(15.0F));
+                    base = lerp(groves, base, max(base, groveHeight.sub(3.0F)));
+                    DensityFunction lowlands = lerp(dunes, lerp(marshes, base, marshHeight.sub(3.0F)), duneHeight.sub(3.0F));
+                    replacement = lerp(plains, lerp(gravefen, lowlands, fenHeight.sub(3.0F)), plateau.sub(3.0F));
                 } else {
                     replacement = function.rewriteChildren(this);
                 }
@@ -83,6 +108,10 @@ public record CinderPlainsDensity(BiomeSource biomes, NoiseRouter router) implem
                 return replacement;
             }
         };
+    }
+
+    private static DensityFunction mask(BiomeSource biomes, NoiseRouter router, ResourceKey<Biome> biome) {
+        return linearUpscale(new NetherBiomeDensity(biomes, router, biome), GRID_SPACING, 1);
     }
 
     @Override
@@ -117,12 +146,12 @@ public record CinderPlainsDensity(BiomeSource biomes, NoiseRouter router) implem
         };
     }
 
-    private static float strength(NoiseBiomeResolver resolver, int x, int z) {
+    private float strength(NoiseBiomeResolver resolver, int x, int z) {
         int weight = 0;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 if (resolver.getNoiseBiome(QuartPos.fromBlock(x + dx * EDGE_RADIUS), 0, QuartPos.fromBlock(z + dz * EDGE_RADIUS))
-                        .is(CinderPlains.BIOME)) {
+                        .is(biome)) {
                     weight += (2 - Math.abs(dx)) * (2 - Math.abs(dz));
                 }
             }
@@ -147,6 +176,6 @@ public record CinderPlainsDensity(BiomeSource biomes, NoiseRouter router) implem
 
     @Override
     public MapCodec<? extends DensityFunction> codec() {
-        throw new UnsupportedOperationException("Cinder Plains density is applied to the runtime Nether generator");
+        throw new UnsupportedOperationException("Nether biome density is applied at runtime");
     }
 }

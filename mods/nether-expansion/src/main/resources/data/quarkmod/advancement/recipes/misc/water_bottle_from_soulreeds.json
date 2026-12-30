@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_reed": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "quarkmod:soulreed"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_reed"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "quarkmod:water_bottle_from_soulreeds"
+    ]
+  }
+}

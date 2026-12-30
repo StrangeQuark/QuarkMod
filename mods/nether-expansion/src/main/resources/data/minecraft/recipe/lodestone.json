@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "minecraft:iron_ingot",
+    "S": [
+      "minecraft:chiseled_stone_bricks",
+      "minecraft:chiseled_polished_blackstone"
+    ]
+  },
+  "pattern": [
+    "SSS",
+    "S#S",
+    "SSS"
+  ],
+  "result": {
+    "id": "minecraft:lodestone"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": {
+      "sprite": "quarkmod:block/smoky_glass",
+      "force_translucent": true
+    }
+  }
+}
