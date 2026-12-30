@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "quarkmod:ashwood_log"
+  ],
+  "result": {
+    "id": "quarkmod:ashwood_planks",
+    "count": 4
+  }
+}

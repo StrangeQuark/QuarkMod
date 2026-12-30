@@ -1,0 +1,7 @@
+{
+  "type": "quarkmod:obsidian_pyramid",
+  "biomes": "#minecraft:is_nether",
+  "spawn_overrides": {},
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none"
+}

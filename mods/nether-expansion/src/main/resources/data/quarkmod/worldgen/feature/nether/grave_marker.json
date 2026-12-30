@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:block_column",
+  "allowed_placement": {
+    "type": "minecraft:matching_block_tag",
+    "tag": "minecraft:air"
+  },
+  "direction": "up",
+  "layers": [
+    {
+      "height": 1,
+      "provider": {
+        "id": "minecraft:polished_blackstone_bricks"
+      }
+    },
+    {
+      "height": 1,
+      "provider": {
+        "id": "minecraft:chiseled_polished_blackstone"
+      }
+    }
+  ],
+  "prioritize_tip": false
+}

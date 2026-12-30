@@ -1,5 +1,7 @@
 {
   "values": [
-    "quarkmod:cinder_grass_block"
+    "quarkmod:cinder_grass_block",
+    "quarkmod:cinder_sand",
+    "quarkmod:ashwood_soil"
   ]
 }

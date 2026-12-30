@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "id": "quarkmod:ashwood_sapling",
+    "properties": {
+      "stage": "0"
+    }
+  }
+}

@@ -3,7 +3,7 @@ package com.strangequark.netherexpansion.mixin;
 import com.google.common.base.Suppliers;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.strangequark.netherexpansion.world.CinderPlainsDensity.Terrain;
+import com.strangequark.netherexpansion.world.NetherBiomeDensity.Terrain;
 import com.strangequark.netherexpansion.world.NetherAquifer;
 import net.minecraft.core.Holder;
 import net.minecraft.util.context.ContextMap;
@@ -25,14 +25,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.function.Supplier;
 
 @Mixin(NoiseBasedChunkGenerator.class)
-public abstract class CinderPlainsTerrainMixin {
+public abstract class NetherBiomeTerrainMixin {
     @Unique
-    private Supplier<@Nullable Terrain> quarkmod$cinderTerrain;
+    private Supplier<@Nullable Terrain> quarkmod$biomeTerrain;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void prepareCinderTerrain(BiomeSource biomes, Holder<NoiseGeneratorSettings> holder, CallbackInfo ci) {
+    private void prepareBiomeTerrain(BiomeSource biomes, Holder<NoiseGeneratorSettings> holder, CallbackInfo ci) {
         // Density function holders are bound after world presets construct their generators.
-        quarkmod$cinderTerrain = Suppliers.memoize(() -> Terrain.forGenerator(biomes, holder.value()));
+        quarkmod$biomeTerrain = Suppliers.memoize(() -> Terrain.forGenerator(biomes, holder.value()));
     }
 
     @WrapOperation(method = "createNoiseChunk", at = @At(value = "NEW",
@@ -44,7 +44,7 @@ public abstract class CinderPlainsTerrainMixin {
                     + "Lnet/minecraft/world/level/levelgen/Aquifer$FluidPicker;)Lnet/minecraft/world/level/levelgen/NoiseChunk;"))
     private NoiseChunk useOpenNetherTerrain(RandomState random, DensityVolume volume, ContextMap fields, DensityFunction density,
                                             Aquifer.@Nullable Config aquifer, Aquifer.FluidPicker picker, Operation<NoiseChunk> original) {
-        Terrain terrain = quarkmod$cinderTerrain.get();
+        Terrain terrain = quarkmod$biomeTerrain.get();
         if (terrain == null) {
             return original.call(random, volume, fields, density, aquifer, picker);
         }

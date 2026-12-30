@@ -1,6 +1,7 @@
 package com.strangequark.netherexpansion.entity;
 
 import com.strangequark.netherexpansion.NetherExpansionMod;
+import com.strangequark.netherexpansion.block.NetherBiomeBlocks;
 import com.strangequark.netherexpansion.block.NetherBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.cow.CowVariant;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -50,6 +52,11 @@ public final class NetherCow extends Cow {
             calf.setVariant(getRandom().nextBoolean() ? getVariant() : other.getVariant());
         }
         return calf;
+    }
+
+    @Override
+    public boolean isFood(ItemStack stack) {
+        return stack.is(NetherBiomeBlocks.SOULREED.asItem()) || super.isFood(stack);
     }
 
     @Override

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": "quarkmod:cinder_sand",
+  "result": {
+    "id": "quarkmod:smoky_glass"
+  }
+}

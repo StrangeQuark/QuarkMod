@@ -43,7 +43,8 @@ public final class NetherSpawn {
 
         BlockPos origin = nether.getWorldBorder().clampToBounds(new BlockPos(0, nether.getSeaLevel() + 12, 0));
         Pair<BlockPos, Holder<Biome>> forest = nether.findClosestBiome3d(
-                biome -> biome.is(Biomes.WARPED_FOREST) || biome.is(Biomes.CRIMSON_FOREST),
+                biome -> biome.is(Biomes.WARPED_FOREST) || biome.is(Biomes.CRIMSON_FOREST)
+                        || biome.is(NetherBiomesRegistry.ASHWOOD_GROVES),
                 origin, FOREST_SEARCH_RADIUS, 16, 16
         );
         BlockPos spawn = forest == null ? null : findNear(nether, forest.getFirst());

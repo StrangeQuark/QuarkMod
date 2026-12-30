@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": "minecraft:redstone_torch",
+    "I": [
+      "minecraft:stone",
+      "minecraft:polished_blackstone"
+    ],
+    "X": "minecraft:quartz"
+  },
+  "pattern": [
+    " # ",
+    "#X#",
+    "III"
+  ],
+  "result": {
+    "id": "minecraft:comparator"
+  }
+}

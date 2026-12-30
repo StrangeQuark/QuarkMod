@@ -1,0 +1,88 @@
+{
+  "attributes": {
+    "minecraft:visual/fog_color": "#393e38",
+    "minecraft:gameplay/surface_slime_spawn_chance": 0.3,
+    "minecraft:gameplay/natural_mob_spawns": {
+      "modifier": "overlay",
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "monster": [
+            {
+              "type": "minecraft:slime",
+              "weight": 16,
+              "count": 2
+            },
+            {
+              "type": "minecraft:zombie",
+              "weight": 12,
+              "count": 3
+            },
+            {
+              "type": "minecraft:skeleton",
+              "weight": 6,
+              "count": 2
+            },
+            {
+              "type": "minecraft:witch",
+              "weight": 3,
+              "count": 1
+            }
+          ],
+          "creature": [
+            {
+              "type": "minecraft:strider",
+              "weight": 6,
+              "count": 2
+            }
+          ]
+        }
+      }
+    },
+    "minecraft:visual/ambient_particles": {
+      "modifier": "append",
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:ash"
+          },
+          "probability": 0.003
+        }
+      ]
+    }
+  },
+  "carvers": "minecraft:nether_cave",
+  "downfall": 0.0,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:spring_open",
+      "minecraft:ore_magma",
+      "minecraft:spring_closed",
+      "minecraft:ore_gravel_nether",
+      "minecraft:ore_blackstone",
+      "minecraft:ore_gold_nether",
+      "minecraft:ore_quartz_nether",
+      "minecraft:ore_ancient_debris_large",
+      "minecraft:ore_debris_small"
+    ],
+    [],
+    [
+      "minecraft:spring_lava",
+      "minecraft:brown_mushroom_normal",
+      "minecraft:red_mushroom_normal",
+      "quarkmod:nether/grave_markers"
+    ]
+  ],
+  "has_precipitation": false,
+  "temperature": 2.0
+}

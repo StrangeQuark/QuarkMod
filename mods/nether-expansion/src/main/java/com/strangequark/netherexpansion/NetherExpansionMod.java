@@ -1,12 +1,16 @@
 package com.strangequark.netherexpansion;
 
 import com.strangequark.netherexpansion.block.NetherBlocks;
+import com.strangequark.netherexpansion.block.NetherBiomeBlocks;
 import com.strangequark.netherexpansion.entity.NetherEntities;
 import com.strangequark.netherexpansion.world.CinderPlains;
+import com.strangequark.netherexpansion.world.NetherBiomesRegistry;
 import com.strangequark.netherexpansion.world.NetherCaveTerrain;
 import com.strangequark.netherexpansion.world.NetherGlowstone;
 import com.strangequark.netherexpansion.world.NetherOres;
 import com.strangequark.netherexpansion.world.NetherSpawn;
+import com.strangequark.netherexpansion.world.NetherStarterAnchor;
+import com.strangequark.netherexpansion.world.pyramid.ObsidianPyramid;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
@@ -35,10 +39,14 @@ public final class NetherExpansionMod implements ModInitializer {
     public void onInitialize() {
         Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE, id("nether_cave_terrain"), NetherCaveTerrain.CODEC);
         NetherBlocks.register();
+        NetherBiomeBlocks.register();
         NetherEntities.register();
         CinderPlains.register();
+        NetherBiomesRegistry.register();
         NetherOres.register();
         NetherGlowstone.register();
+        ObsidianPyramid.register();
+        NetherStarterAnchor.register();
         BiomeModifications.create(id("nether_carvers"))
                 .add(ModificationPhase.REPLACEMENTS, BiomeSelectors.tag(BiomeTags.IS_NETHER), context -> {
                     var generation = context.getGenerationSettings();
