@@ -1,10 +1,10 @@
 {
   "placement": {
     "type": "minecraft:concentric_rings",
-    "distance": 12,
+    "distance": 32,
     "spread": 3,
-    "count": 24,
-    "salt": 612704319,
+    "count": 128,
+    "salt": 0,
     "preferred_biomes": "#quarkmod:obsidian_pyramid_placement"
   },
   "structures": [
